@@ -20,6 +20,9 @@ COLLECTION_CARD_CORNERS = ((34, 261), (1393, 992))
 BALL_HEALTH = (237, 115, 101, 255)
 artwork_size = [b - a for a, b in zip(*COLLECTION_CARD_CORNERS)]
 
+GROUP_ICON_SIZE = 100
+GROUP_ICON_MARGIN = 30
+
 # ===== TIP =====
 #
 # If you want to quickly test the image generation, there is a CLI tool to quickly generate
@@ -173,6 +176,16 @@ def put_card_info(
         stroke_width=0,
         stroke_fill=(255, 255, 255, 255),
     )
+
+    for i, group in enumerate(ball.cached_groups):
+        group_icon = ImageOps.fit(Image.open(group.icon).convert("RGBA"), (GROUP_ICON_SIZE, GROUP_ICON_SIZE))
+
+        upper_left_y = COLLECTION_CARD_CORNERS[1][1] - GROUP_ICON_SIZE // 2
+        upper_left_x = COLLECTION_CARD_CORNERS[1][0] - (
+            GROUP_ICON_MARGIN // 2 + (i + 1) * GROUP_ICON_SIZE + i * GROUP_ICON_MARGIN
+        )
+
+        image.paste(group_icon, (upper_left_x, upper_left_y), mask=group_icon)
 
     if economy_icon:
         economy_icon = ImageOps.fit(economy_icon, (192, 192))
