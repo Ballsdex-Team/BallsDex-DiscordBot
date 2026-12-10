@@ -38,6 +38,7 @@ class Migration(migrations.Migration):
                 ("renderer", models.CharField(blank=True, help_text="Renderer to use", max_length=128, null=True)),
                 ("base_ball", models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, to="bd_models.ball")),
             ],
+            options={"db_table": "variant"},
         ),
         migrations.AddField(
             model_name="ballinstance",

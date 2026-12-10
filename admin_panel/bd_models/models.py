@@ -12,6 +12,7 @@ import discord
 from discord.utils import format_dt
 from django.contrib import admin
 from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Cast
@@ -396,6 +397,9 @@ class Variant(models.Model):
 
     renderer = models.CharField(max_length=128, null=True, blank=True, help_text="Renderer to use")
 
+    class Meta:
+        db_table = "variant"
+
     def __str__(self) -> str:
         return self.name
 
@@ -429,7 +433,7 @@ class BallInstance(models.Model):
     all_objects: BaseBallInstanceManager[Self] = BaseBallInstanceManager()
 
     variant = models.ForeignKey(Variant, null=True, blank=True, on_delete=models.SET_NULL)
-    variant_id: int
+    variant_id: int | None
 
     class Meta:
         managed = True
@@ -463,6 +467,12 @@ class BallInstance(models.Model):
         if self.specialcard:
             text += self.specialcard.emoji or ""
         return f"{text}#{self.pk:0X} {self.countryball.country}"
+
+    def clean(self):
+        super().clean()
+        variant = self.cached_variant if self.variant_id else None
+        if variant and self.ball_id and variant.base_ball_id != self.ball_id:
+            raise ValidationError({"variant": "This variant belongs to a different ball."})
 
     def __str__(self) -> str:
         return self.short_description()

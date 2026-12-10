@@ -63,9 +63,8 @@ class BallInstanceAdmin(admin.ModelAdmin):
             if request and request.resolver_match:
                 obj_id = request.resolver_match.kwargs.get("object_id")
 
-                if obj_id:
-                    obj = BallInstance.objects.get(pk=obj_id)
-                    kwargs["queryset"] = Variant.objects.filter(base_ball=obj.ball)
+                if obj_id and (obj := self.get_object(request, obj_id)):
+                    kwargs["queryset"] = Variant.objects.filter(base_ball_id=obj.ball_id)
 
         return super().formfield_for_foreignkey(db_field, request, **kwargs)
 

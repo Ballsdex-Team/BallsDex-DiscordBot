@@ -15,6 +15,7 @@ if TYPE_CHECKING:
 
 SOURCES_PATH = Path(os.path.dirname(os.path.abspath(__file__)), "./src")
 
+CARD_SIZE = (1500, 2000)
 COLLECTION_CARD_CORNERS = ((34, 261), (1393, 992))
 BALL_HEALTH = (237, 115, 101, 255)
 artwork_size = [b - a for a, b in zip(*COLLECTION_CARD_CORNERS)]
@@ -67,7 +68,9 @@ def draw_card_blackscreen(ball_instance: "BallInstance") -> tuple[Image.Image, d
 def draw_card_fullart(ball_instance: "BallInstance") -> tuple[Image.Image, dict[str, Any]]:
     ball = ball_instance.countryball
 
-    image = open_image(ball_instance.collection_card)
+    artwork = open_image(ball_instance.collection_card)
+    image = ImageOps.fit(artwork, CARD_SIZE)
+    artwork.close()
     cache_key = f"variant-{ball_instance.cached_variant.pk}" if ball_instance.cached_variant else ball.country
     return put_card_info(ball_instance, image, cache_key)
 
