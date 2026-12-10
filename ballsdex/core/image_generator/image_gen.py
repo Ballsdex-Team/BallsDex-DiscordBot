@@ -21,6 +21,32 @@ RENDERERS: dict[str, Renderer] = {
 }
 
 
+def register_renderer(name: str, renderer: Renderer):
+    """
+    Register a card renderer that can then be selected on a ball, special or variant.
+
+    Call this from your package's `AppConfig.ready()` so that the renderer is registered in both
+    the bot and the admin panel, which run in separate processes.
+
+    Parameters
+    ----------
+    name: str
+        The name stored in the database and shown in the admin panel. Must be unique.
+    renderer: Renderer
+        A function taking a `BallInstance` and returning the image with its save options.
+
+    Raises
+    ------
+    ValueError
+        The name is empty or already registered.
+    """
+    if not name:
+        raise ValueError("Renderer name cannot be empty.")
+    if name in RENDERERS:
+        raise ValueError(f'A renderer named "{name}" is already registered.')
+    RENDERERS[name] = renderer
+
+
 def get_renderer(ball_instance: BallInstance) -> Renderer:
     if ball_instance.cached_variant and ball_instance.cached_variant.renderer:
         return RENDERERS.get(ball_instance.cached_variant.renderer) or DEFAULT_RENDERER

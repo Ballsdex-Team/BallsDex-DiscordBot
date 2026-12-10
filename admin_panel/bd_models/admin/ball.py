@@ -1,6 +1,5 @@
 from typing import TYPE_CHECKING, Any
 
-from django import forms
 from django.contrib import admin
 from django.contrib.admin.utils import quote
 from django.forms import Textarea
@@ -9,20 +8,12 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
-from ballsdex.core.image_generator.image_gen import RENDERERS
-
 from ..models import Ball, BallGroup, BallInstance, Economy, Regime, TradeObject, Variant, transform_media
+from .mixins import RendererDropdownAdminMixin
 
 if TYPE_CHECKING:
     from django.db.models import Field, Model, QuerySet
     from django.http import HttpRequest
-
-
-class RendererDropdownAdminMixin(admin.ModelAdmin):
-    def formfield_for_dbfield(self, db_field, request, **kwargs):
-        if db_field.name == "renderer":
-            kwargs["widget"] = forms.Select(choices=[(r, r) for r in RENDERERS])
-        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 
 @admin.register(Regime)
@@ -90,13 +81,13 @@ class BallGroupAdmin(admin.ModelAdmin):
 
 
 @admin.register(Variant)
-class VariantAdmin(RendererDropdownAdminMixin, admin.ModelAdmin):
+class VariantAdmin(RendererDropdownAdminMixin):
     list_display = ("name", "base_ball", "pk")
     search_fields = ("name",)
 
 
 @admin.register(Ball)
-class BallAdmin(RendererDropdownAdminMixin, admin.ModelAdmin):
+class BallAdmin(RendererDropdownAdminMixin):
     autocomplete_fields = ("regime", "economy")
     readonly_fields = ("collection_image", "spawn_image")
     save_on_top = True
