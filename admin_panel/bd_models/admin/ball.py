@@ -8,7 +8,8 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
-from ..models import Ball, BallGroup, BallInstance, Economy, Regime, TradeObject, transform_media
+from ..models import Ball, BallGroup, BallInstance, Economy, Regime, TradeObject, Variant, transform_media
+from .mixins import RendererDropdownAdminMixin
 
 if TYPE_CHECKING:
     from django.db.models import Field, Model, QuerySet
@@ -79,8 +80,14 @@ class BallGroupAdmin(admin.ModelAdmin):
     filter_horizontal = ("countryballs",)
 
 
+@admin.register(Variant)
+class VariantAdmin(RendererDropdownAdminMixin):
+    list_display = ("name", "base_ball", "pk")
+    search_fields = ("name",)
+
+
 @admin.register(Ball)
-class BallAdmin(admin.ModelAdmin):
+class BallAdmin(RendererDropdownAdminMixin):
     autocomplete_fields = ("regime", "economy")
     readonly_fields = ("collection_image", "spawn_image")
     save_on_top = True
@@ -102,7 +109,15 @@ class BallAdmin(admin.ModelAdmin):
             {
                 "description": "Advanced settings",
                 "classes": ["collapse"],
-                "fields": ["enabled", "tradeable", "short_name", "catch_names", "translations", "capacity_logic"],
+                "fields": [
+                    "enabled",
+                    "tradeable",
+                    "short_name",
+                    "catch_names",
+                    "translations",
+                    "renderer",
+                    "capacity_logic",
+                ],
             },
         ),
     ]

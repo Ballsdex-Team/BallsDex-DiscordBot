@@ -5,6 +5,7 @@ from django.forms import Textarea
 from django.utils.safestring import mark_safe
 
 from ..models import Special
+from .mixins import RendererDropdownAdminMixin
 
 if TYPE_CHECKING:
     from django.db.models import Field
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
 
 
 @admin.register(Special)
-class SpecialAdmin(admin.ModelAdmin):
+class SpecialAdmin(RendererDropdownAdminMixin):
     save_on_top = True
     fieldsets = [
         (None, {"fields": ["name", "catch_phrase", "rarity", "emoji", "background", "credits"]}),
@@ -25,7 +26,7 @@ class SpecialAdmin(admin.ModelAdmin):
                 "at the specified time.",
             },
         ),
-        ("Advanced", {"fields": ["tradeable", "hidden"], "classes": ["collapse"]}),
+        ("Advanced", {"fields": ["tradeable", "hidden", "renderer"], "classes": ["collapse"]}),
     ]
 
     list_display = ["name", "pk", "emoji_display", "start_date", "end_date", "rarity", "hidden"]
