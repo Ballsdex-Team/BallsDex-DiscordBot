@@ -15,7 +15,7 @@ from django.urls import reverse
 from ballsdex.core.bot import BallsDexBot
 from ballsdex.core.utils import checks
 from ballsdex.core.utils.buttons import ConfirmChoiceView
-from bd_models.models import Ball, BallInstance, Player, Special, Trade, TradeObject
+from bd_models.models import Ball, BallGroup, BallInstance, Player, Special, Trade, TradeObject, groups
 from settings.models import settings
 from settings.utils import format_currency
 
@@ -36,6 +36,7 @@ async def _spawn_bomb(
     channel: discord.TextChannel,
     n: int,
     special: Special | None = None,
+    group: BallGroup | None = None,
     atk_bonus: int | None = None,
     hp_bonus: int | None = None,
 ):
@@ -59,7 +60,7 @@ async def _spawn_bomb(
     try:
         for i in range(n):
             if not countryball:
-                ball = await countryball_cls.get_random(ctx.bot)
+                ball = await countryball_cls.get_random(ctx.bot, group)
             else:
                 ball = countryball_cls(ctx.bot, countryball)
             ball.special = special
@@ -110,7 +111,20 @@ async def spawn(ctx: commands.Context[BallsDexBot], *, flags: SpawnFlags):
         )
         return
 
+    if flags.group is not None:
+        if flags.countryball is not None:
+            await ctx.send("You cannot specify both a countryball and a group.", ephemeral=True)
+            return
+        cached_group = groups.get(flags.group.pk)
+        if not cached_group or not any(x.enabled for x in cached_group.balls):
+            await ctx.send(
+                f"The group {flags.group.name} has no enabled {settings.plural_collectible_name}.", ephemeral=True
+            )
+            return
+
     special_attrs = []
+    if flags.group is not None:
+        special_attrs.append(f"group={flags.group.name}")
     if flags.special is not None:
         special_attrs.append(f"special={flags.special.name}")
     if flags.atk_bonus is not None:
@@ -125,6 +139,7 @@ async def spawn(ctx: commands.Context[BallsDexBot], *, flags: SpawnFlags):
             flags.channel or ctx.channel,  # type: ignore
             flags.n,
             flags.special,
+            flags.group,
             flags.atk_bonus,
             flags.hp_bonus,
         )
@@ -138,7 +153,7 @@ async def spawn(ctx: commands.Context[BallsDexBot], *, flags: SpawnFlags):
 
     await ctx.defer(ephemeral=True)
     if not flags.countryball:
-        ball = await cog.countryball_cls.get_random(ctx.bot)
+        ball = await cog.countryball_cls.get_random(ctx.bot, flags.group)
     else:
         ball = cog.countryball_cls(ctx.bot, flags.countryball)
     ball.special = flags.special

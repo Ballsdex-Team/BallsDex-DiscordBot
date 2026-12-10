@@ -17,7 +17,19 @@ from ballsdex.core.hooks import CatchMessageContext, CatchRollContext, PreCatchC
 from ballsdex.core.metrics import caught_balls
 from ballsdex.core.utils.formatting import format_command_mentions
 from ballsdex.core.utils.utils import can_mention
-from bd_models.models import Ball, BallInstance, GuildConfig, Player, Special, Trade, TradeObject, balls, specials
+from bd_models.models import (
+    Ball,
+    BallGroup,
+    BallInstance,
+    GuildConfig,
+    Player,
+    Special,
+    Trade,
+    TradeObject,
+    balls,
+    groups,
+    specials,
+)
 from settings.models import PromptMessage, Settings, settings
 
 if TYPE_CHECKING:
@@ -218,11 +230,28 @@ class BallSpawnView(LayoutView):
         return view
 
     @classmethod
-    async def get_random(cls, bot: "BallsDexBot"):
+    async def get_random(cls, bot: "BallsDexBot", group: BallGroup | None = None):
         """
         Get a new instance with a random countryball. Rarity values are taken into account.
+
+        Parameters
+        ----------
+        bot: BallsDexBot
+            The bot instance.
+        group: BallGroup | None
+            If provided, only pick from the enabled countryballs of this group.
+
+        Raises
+        ------
+        RuntimeError
+            There is no enabled countryball to pick from.
         """
-        countryballs = list(filter(lambda m: m.enabled, balls.values()))
+        if group is not None:
+            cached_group = groups.get(group.pk)
+            population = cached_group.balls if cached_group else []
+        else:
+            population = balls.values()
+        countryballs = [x for x in population if x.enabled]
         if not countryballs:
             raise RuntimeError("No ball to spawn")
         rarities = [x.rarity for x in countryballs]
