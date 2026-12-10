@@ -67,6 +67,7 @@ nav:
   - Developing:
     - dev/custom-package.md
     - dev/events-and-hooks.md
+    - dev/renderers.md
     - API Reference:
         - dev/api/bot.md
         - dev/api/events.md

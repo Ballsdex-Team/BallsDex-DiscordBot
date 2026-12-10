@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 SOURCES_PATH = Path(os.path.dirname(os.path.abspath(__file__)), "./src")
 
-CARD_SIZE = (1500, 2000)
+CARD_SIZE = (1428, 2000)
 COLLECTION_CARD_CORNERS = ((34, 261), (1393, 992))
 BALL_HEALTH = (237, 115, 101, 255)
 artwork_size = [b - a for a, b in zip(*COLLECTION_CARD_CORNERS)]

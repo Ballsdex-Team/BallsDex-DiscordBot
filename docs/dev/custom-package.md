@@ -405,36 +405,8 @@ wrote the admin views in `admin_panel/bd_models/admin/`.
 
 ## Adding a card renderer
 
-A renderer is a function that draws the card of a `BallInstance`. The renderer used is picked
-from the instance's variant, then its special, then its ball, falling back to the default one.
-
-Register yours with `register_renderer` in your app's `ready()` method. The bot and the admin
-panel run in separate processes, and both call `ready()`, so the renderer will be usable in
-the bot and selectable in the admin panel's dropdown.
-
-```py title="extra/my_cool_repo/my_cool_app/apps.py"
-from django.apps import AppConfig
-
-
-class MyCoolAppConfig(AppConfig):
-    name = "my_cool_app"
-
-    def ready(self):
-        from ballsdex.core.image_generator.image_gen import register_renderer
-
-        from .renderer import draw_my_card
-
-        register_renderer("my_card", draw_my_card)
-```
-
-The function receives the `BallInstance` and returns a tuple of the PIL image and the keyword
-arguments passed to `Image.save` (like `{"format": "WEBP"}`). Look at
-`ballsdex/core/image_generator/renderer_default.py` for examples.
-
-!!! warning
-    Renderers are referenced by name in the database. If your package is disabled, cards using
-    your renderer fall back to the default one, and the admin panel shows the name as
-    "not loaded" instead of discarding it.
+Your package can add new ways to draw cards, selectable per ball, special or variant. See
+[Variants and card renderers](renderers.md) for a complete example.
 
 ## Publishing your package
 
