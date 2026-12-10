@@ -34,6 +34,7 @@ class RendererDropdownAdminMixin(admin.ModelAdmin):
         self, request: "HttpRequest", obj: "Model | None" = None, change: bool = False, **kwargs: Any
     ) -> type[forms.ModelForm]:
         form = super().get_form(request, obj, change, **kwargs)
-        if field := form.base_fields.get("renderer"):
+        fields: dict[str, forms.Field] = form.base_fields  # pyright: ignore[reportAttributeAccessIssue]
+        if field := fields.get("renderer"):
             field.widget = forms.Select(choices=renderer_choices(getattr(obj, "renderer", None)))
         return form

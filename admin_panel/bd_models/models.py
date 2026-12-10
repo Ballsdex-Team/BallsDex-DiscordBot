@@ -470,7 +470,7 @@ class BallInstance(models.Model):
 
     def clean(self):
         super().clean()
-        variant = self.cached_variant if self.variant_id else None
+        variant = self.cached_variant
         if variant and self.ball_id and variant.base_ball_id != self.ball_id:
             raise ValidationError({"variant": "This variant belongs to a different ball."})
 
@@ -513,7 +513,9 @@ class BallInstance(models.Model):
 
     @property
     def cached_variant(self) -> Variant | None:
-        return variants.get(self.variant_id, None) or self.variant
+        if self.variant_id is None:
+            return None
+        return variants.get(self.variant_id) or self.variant
 
     @admin.display(description="Countryball")
     def admin_description(self) -> SafeText:
