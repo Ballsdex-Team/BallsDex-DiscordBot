@@ -403,6 +403,11 @@ There are many more options, feel free to take a look at
 [the documentation](https://docs.djangoproject.com/en/6.0/ref/contrib/admin/) or how I
 wrote the admin views in `admin_panel/bd_models/admin/`.
 
+## Adding a card renderer
+
+Your package can add new ways to draw cards, selectable per ball, special or variant. See
+[Variants and card renderers](renderers.md) for a complete example.
+
 ## Publishing your package
 
 Once your package is ready, you can choose to publish it!
