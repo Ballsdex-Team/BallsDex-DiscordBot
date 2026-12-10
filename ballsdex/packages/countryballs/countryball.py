@@ -8,7 +8,6 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 import discord
-from asgiref.sync import sync_to_async
 from discord.ui import ActionRow, Button, Item, MediaGallery, TextDisplay, TextInput, button
 from django.utils import timezone
 
@@ -28,6 +27,7 @@ from bd_models.models import (
     Trade,
     TradeObject,
     balls,
+    groups,
     specials,
 )
 from settings.models import PromptMessage, Settings, settings
@@ -230,15 +230,28 @@ class BallSpawnView(LayoutView):
         return view
 
     @classmethod
-    async def get_random(cls, bot: "BallsDexBot", group: BallGroup | None = None,):
+    async def get_random(cls, bot: "BallsDexBot", group: BallGroup | None = None):
         """
         Get a new instance with a random countryball. Rarity values are taken into account.
-        """
-        if group:
-            countryballs = await sync_to_async(list)(group.countryballs.filter(enabled=True))
-        else:
-            countryballs = list(filter(lambda m: m.enabled, balls.values()))
 
+        Parameters
+        ----------
+        bot: BallsDexBot
+            The bot instance.
+        group: BallGroup | None
+            If provided, only pick from the enabled countryballs of this group.
+
+        Raises
+        ------
+        RuntimeError
+            There is no enabled countryball to pick from.
+        """
+        if group is not None:
+            cached_group = groups.get(group.pk)
+            population = cached_group.balls if cached_group else []
+        else:
+            population = balls.values()
+        countryballs = [x for x in population if x.enabled]
         if not countryballs:
             raise RuntimeError("No ball to spawn")
         rarities = [x.rarity for x in countryballs]
