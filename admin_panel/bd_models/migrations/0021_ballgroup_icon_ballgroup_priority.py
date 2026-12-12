@@ -4,7 +4,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [("bd_models", "0018_guildconfig_manual_drop_enabled")]
+    dependencies = [("bd_models", "0020_ball_renderer_special_renderer_variant_and_more")]
 
     operations = [
         migrations.AddField(
