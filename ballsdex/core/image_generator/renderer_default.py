@@ -177,8 +177,11 @@ def put_card_info(
         stroke_fill=(255, 255, 255, 255),
     )
 
-    for i, group in enumerate(ball.cached_groups):
-        group_icon = ImageOps.fit(Image.open(group.icon).convert("RGBA"), (GROUP_ICON_SIZE, GROUP_ICON_SIZE))
+    groups_with_icon = (group for group in ball.cached_groups if group.icon)
+    for i, group in enumerate(groups_with_icon):
+        icon = open_image(group.icon)
+        group_icon = ImageOps.fit(icon, (GROUP_ICON_SIZE, GROUP_ICON_SIZE))
+        icon.close()
 
         upper_left_y = COLLECTION_CARD_CORNERS[1][1] - GROUP_ICON_SIZE // 2
         upper_left_x = COLLECTION_CARD_CORNERS[1][0] - (

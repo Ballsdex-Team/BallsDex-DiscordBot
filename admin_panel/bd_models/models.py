@@ -47,7 +47,6 @@ economies: dict[int, Economy] = {}
 specials: dict[int, Special] = {}
 groups: dict[int, BallGroup] = {}
 variants: dict[int, Variant] = {}
-balls_groups: dict[int, list[BallGroup]] = {}
 
 
 class QuerySet[T: models.Model](models.QuerySet[T]):
@@ -346,15 +345,13 @@ class Ball(models.Model):
     @property
     def cached_groups(self) -> list[BallGroup]:
         """
-        Returns a list of the groups this ball is a part of, sorted descending by group prio
+        The groups this ball belongs to, read from the cache and sorted by descending priority.
         """
-
-        # non cached is quite expensive but only runs on the panel so its fine
-        ball_groups = balls_groups.get(self.pk)
-        if ball_groups is None:
-            ball_groups = list(self.groups.all())  # pyright: ignore[reportAttributeAccessIssue]
-            ball_groups.sort(key=lambda group: group.priority, reverse=True)
-        return ball_groups
+        return sorted(
+            (group for group in groups.values() if self.pk in group._ball_ids),
+            key=lambda group: group.priority,
+            reverse=True,
+        )
 
     def __str__(self) -> str:
         return self.country

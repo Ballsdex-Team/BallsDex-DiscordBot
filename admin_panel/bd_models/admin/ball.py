@@ -75,7 +75,7 @@ class EconomyAdmin(admin.ModelAdmin):
 
 @admin.register(BallGroup)
 class BallGroupAdmin(admin.ModelAdmin):
-    list_display = ("name", "pk")
+    list_display = ("name", "priority", "pk")
     search_fields = ("name",)
     filter_horizontal = ("countryballs",)
 
