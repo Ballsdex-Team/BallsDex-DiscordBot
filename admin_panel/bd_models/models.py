@@ -342,6 +342,17 @@ class Ball(models.Model):
     def cached_economy(self) -> Economy | None:
         return economies.get(self.economy_id) or self.economy if self.economy_id else None
 
+    @property
+    def cached_groups(self) -> list[BallGroup]:
+        """
+        The groups this ball belongs to, read from the cache and sorted by descending priority.
+        """
+        return sorted(
+            (group for group in groups.values() if self.pk in group._ball_ids),
+            key=lambda group: group.priority,
+            reverse=True,
+        )
+
     def __str__(self) -> str:
         return self.country
 
@@ -367,6 +378,9 @@ class Ball(models.Model):
 class BallGroup(models.Model):
     name = models.CharField(max_length=64, unique=True)
     countryballs = models.ManyToManyField(Ball, related_name="groups", blank=True)
+
+    icon = models.ImageField(max_length=200, null=True, blank=True, help_text="256x256 PNG image")
+    priority = models.FloatField(default=0, help_text="Priority for group list (higher is rightwards)")
 
     objects: Manager[Self] = Manager()
 
