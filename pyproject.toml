@@ -43,7 +43,7 @@ dependencies = [
     "cachetools==6.2.1",
     "sentry-sdk[django]==2.42.0",
     "watchfiles==1.1.1",  # uvicorn dependency, needs version bump for 3.14
-
+    "regex==2026.12.10",
 ]
 
 [project.optional-dependencies]
