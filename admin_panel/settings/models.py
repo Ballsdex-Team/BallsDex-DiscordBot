@@ -25,9 +25,11 @@ SLASH_COMMAND_RE = regex.compile(
 )  # standard re doesnt support unicode charsets
 
 
-def validate_slash_command(value):
+def validate_slash_command(value: str):
     if not SLASH_COMMAND_RE.fullmatch(value):
         raise ValidationError("Invalid slash command name", code="invalid")
+    if not value.lower() == value:
+        raise ValidationError("Slash command must be lowercase", code="invalid")
 
 
 DISCORD_INVITE_RE = re.compile(r"^https?://(discord.gg|discord(app)?.com/invite)/[a-zA-Z0-9]+$")
