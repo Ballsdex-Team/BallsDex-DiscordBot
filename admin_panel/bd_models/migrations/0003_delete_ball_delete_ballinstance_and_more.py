@@ -85,7 +85,7 @@ class Migration(migrations.Migration):
             name="Block",
         ),
         migrations.DeleteModel(
-            name="Economy",
+            name="Ammunition",
         ),
         migrations.DeleteModel(
             name="Friendship",

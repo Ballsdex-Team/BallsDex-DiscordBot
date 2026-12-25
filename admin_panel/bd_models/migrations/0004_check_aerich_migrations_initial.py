@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 import django.db.models.deletion
-from bd_models.models import Economy, Regime, Special
+from bd_models.models import Ammunition, Regime, Special
 from django.db import migrations, models
 
 if TYPE_CHECKING:
@@ -23,9 +23,9 @@ def default_models_forward(apps: "Apps", schema_editor: "BaseDatabaseSchemaEdito
     }
 
     for name, icon in default_economies.items():
-        object, created = Economy.objects.get_or_create(name=name, defaults={"icon": icon})
+        object, created = Ammunition.objects.get_or_create(name=name, defaults={"icon": icon})
         if created:
-            print(f"Created default economy {object}")
+            print(f"Created default Ammunition {object}")
     for name, background in default_regimes.items():
         object, created = Regime.objects.get_or_create(
             name=name, defaults={"background": background}
@@ -118,7 +118,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="Economy",
+            name="Ammunition",
             fields=[
                 (
                     "id",
@@ -134,7 +134,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 "verbose_name_plural": "economies",
-                "db_table": "economy",
+                "db_table": "Ammunition",
                 "managed": True,
             },
         ),
@@ -410,13 +410,13 @@ class Migration(migrations.Migration):
                 ("created_at", models.DateTimeField(auto_now_add=True, null=True)),
                 ("translations", models.TextField(blank=True, null=True)),
                 (
-                    "economy",
+                    "Ammunition",
                     models.ForeignKey(
                         blank=True,
                         help_text="Economical regime of this country",
                         null=True,
                         on_delete=django.db.models.deletion.SET_NULL,
-                        to="bd_models.economy",
+                        to="bd_models.Ammunition",
                     ),
                 ),
                 (

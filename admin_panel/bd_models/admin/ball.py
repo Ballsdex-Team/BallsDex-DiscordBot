@@ -8,7 +8,7 @@ from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.text import capfirst
 
-from ..models import Ball, BallInstance, Economy, Regime, TradeObject, transform_media
+from ..models import Ball, BallInstance, Ammunition, Regime, TradeObject, transform_media
 
 if TYPE_CHECKING:
     from django.db.models import Field, Model, QuerySet
@@ -71,19 +71,19 @@ class RegimeAdmin(admin.ModelAdmin):
         )
 
 
-@admin.register(Economy)
-class EconomyAdmin(admin.ModelAdmin):
+@admin.register(Ammunition)
+class AmmunitionAdmin(admin.ModelAdmin):
     list_display = ("name", "icon_image", "pk")
     search_fields = ("name",)
 
     @admin.display()
-    def icon_image(self, obj: Economy):
+    def icon_image(self, obj: Ammunition):
         return mark_safe(f'<img src="/media/{transform_media(str(obj.icon))}" height=30px />')
 
 
 @admin.register(Ball)
 class BallAdmin(admin.ModelAdmin):
-    autocomplete_fields = ("regime", "economy")
+    autocomplete_fields = ("regime", "Ammunition")
     readonly_fields = ("collection_image", "spawn_image")
     save_on_top = True
     fieldsets = [
@@ -96,7 +96,7 @@ class BallAdmin(admin.ModelAdmin):
                     "attack",
                     "rarity",
                     "emoji_id",
-                    "economy",
+                    "Ammunition",
                     "regime",
                 ],
             },
@@ -150,7 +150,7 @@ class BallAdmin(admin.ModelAdmin):
         "enabled",
     ]
     list_editable = ["enabled", "rarity"]
-    list_filter = ["enabled", "tradeable", "regime", "economy", "created_at"]
+    list_filter = ["enabled", "tradeable", "regime", "Ammunition", "created_at"]
     ordering = ["-created_at"]
 
     search_fields = [

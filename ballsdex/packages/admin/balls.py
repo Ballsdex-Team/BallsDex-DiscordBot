@@ -16,7 +16,7 @@ from ballsdex.core.utils.buttons import ConfirmChoiceView
 from ballsdex.core.utils.logging import log_action
 from ballsdex.core.utils.transformers import (
     BallTransform,
-    EconomyTransform,
+    AmmunitionTransform,
     RegimeTransform,
     SpecialTransform,
 )
@@ -528,7 +528,7 @@ class Balls(app_commands.Group):
         capacity_description: app_commands.Range[str, None, 256],
         collection_card: discord.Attachment,
         image_credits: str,
-        economy: EconomyTransform | None = None,
+        Ammunition: AmmunitionTransform | None = None,
         rarity: float = 0.0,
         enabled: bool = False,
         tradeable: bool = False,
@@ -541,7 +541,7 @@ class Balls(app_commands.Group):
         ----------
         name: str
         regime: Regime
-        economy: Economy | None
+        Ammunition: Ammunition | None
         health: int
         attack: int
         emoji_id: str
@@ -559,7 +559,7 @@ class Balls(app_commands.Group):
         wild_card: discord.Attachment
             Artwork used to spawn the countryball, with a default
         """
-        if regime is None or interaction.response.is_done():  # economy autocomplete failed
+        if regime is None or interaction.response.is_done():  # Ammunition autocomplete failed
             return
 
         if not emoji_id.isnumeric():
@@ -609,7 +609,7 @@ class Balls(app_commands.Group):
             ball = await Ball.create(
                 country=name,
                 regime=regime,
-                economy=economy,
+                Ammunition=Ammunition,
                 health=health,
                 attack=attack,
                 rarity=rarity,
@@ -643,7 +643,7 @@ class Balls(app_commands.Group):
                 f"Successfully created a {settings.collectible_name} with ID {ball.pk}! "
                 f"The internal cache was reloaded.\n{admin_url}"
                 f"{missing_default}\n"
-                f"{name=} regime={regime.name} economy={economy.name if economy else None} "
+                f"{name=} regime={regime.name} Ammunition={Ammunition.name if Ammunition else None} "
                 f"{health=} {attack=} {rarity=} {enabled=} {tradeable=} emoji={emoji}",
                 files=files,
             )

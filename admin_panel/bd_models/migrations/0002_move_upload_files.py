@@ -3,7 +3,7 @@
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from bd_models.models import Ball, Economy, Regime, Special
+from bd_models.models import Ball, Ammunition, Regime, Special
 from django.db import connection, migrations
 from django.db.models import Case, ImageField, When
 from django.db.models.expressions import F, Value
@@ -68,7 +68,7 @@ def move_forwards(apps: "Apps", schema_editor: "BaseDatabaseSchemaEditor"):
     Regime.objects.update(**_replace_text("background"))
     Special.objects.update(**_replace_text("background"))
     Ball.objects.update(**_replace_text("wild_card"), **_replace_text("collection_card"))
-    Economy.objects.update(**_replace_text("icon"))
+    Ammunition.objects.update(**_replace_text("icon"))
 
     if not OLD_STATIC.exists(follow_symlinks=False):
         return
@@ -92,7 +92,7 @@ def move_backwards(apps: "Apps", schema_editor: "BaseDatabaseSchemaEditor"):
         **_replace_text("wild_card", reverse=True),
         **_replace_text("collection_card", reverse=True),
     )
-    Economy.objects.update(**_replace_text("icon", reverse=True))
+    Ammunition.objects.update(**_replace_text("icon", reverse=True))
     Regime.objects.update(**_replace_text("background", reverse=True))
     Special.objects.update(**_replace_text("background", reverse=True))
 

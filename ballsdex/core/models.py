@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 
 balls: dict[int, Ball] = {}
 regimes: dict[int, Regime] = {}
-economies: dict[int, Economy] = {}
+economies: dict[int, Ammunition] = {}
 specials: dict[int, Special] = {}
 
 
@@ -84,7 +84,7 @@ class Regime(models.Model):
         return self.name
 
 
-class Economy(models.Model):
+class Ammunition(models.Model):
     name = fields.CharField(max_length=64)
     icon = fields.CharField(max_length=200, description="512x512 PNG image")
 
@@ -123,7 +123,7 @@ class Special(models.Model):
 
 class Ball(models.Model):
     regime_id: int
-    economy_id: int
+    Ammunition_id: int
 
     country = fields.CharField(max_length=48, unique=True, description="Name of this countryball")
     short_name = fields.CharField(
@@ -146,8 +146,8 @@ class Ball(models.Model):
     regime: fields.ForeignKeyRelation[Regime] = fields.ForeignKeyField(
         "models.Regime", description="Political regime of this country", on_delete=fields.CASCADE
     )
-    economy: fields.ForeignKeyRelation[Economy] | None = fields.ForeignKeyField(
-        "models.Economy",
+    Ammunition: fields.ForeignKeyRelation[Ammunition] | None = fields.ForeignKeyField(
+        "models.Ammunition",
         description="Economical regime of this country",
         on_delete=fields.SET_NULL,
         null=True,
@@ -193,8 +193,8 @@ class Ball(models.Model):
         return regimes.get(self.regime_id, self.regime)
 
     @property
-    def cached_economy(self) -> Economy | None:
-        return economies.get(self.economy_id, self.economy)
+    def cached_Ammunition(self) -> Ammunition | None:
+        return economies.get(self.Ammunition_id, self.Ammunition)
 
 
 Ball.register_listener(signals.Signals.pre_save, lower_catch_names)

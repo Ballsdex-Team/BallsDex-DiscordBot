@@ -5,7 +5,7 @@ from tortoise import Tortoise
 from ballsdex.__main__ import init_tortoise
 from ballsdex.core.models import (
     Ball,
-    Economy,
+    Ammunition,
     Regime,
     Special,
     balls,
@@ -34,8 +34,8 @@ async def refresh_cache():
         regimes[regime.pk] = regime
 
     economies.clear()
-    for economy in await Economy.all():
-        economies[economy.pk] = economy
+    for Ammunition in await Ammunition.all():
+        economies[Ammunition.pk] = Ammunition
 
     specials.clear()
     for special in await Special.all():

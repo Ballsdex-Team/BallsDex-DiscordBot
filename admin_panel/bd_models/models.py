@@ -110,7 +110,7 @@ class Player(models.Model):
         db_table = "player"
 
 
-class Economy(models.Model):
+class Ammunition(models.Model):
     name = models.CharField(max_length=64)
     icon = models.ImageField(max_length=200, help_text="512x512 PNG image")
 
@@ -119,7 +119,7 @@ class Economy(models.Model):
 
     class Meta:
         managed = True
-        db_table = "economy"
+        db_table = "Ammunition"
         verbose_name_plural = "economies"
 
 
@@ -216,14 +216,14 @@ class Ball(models.Model):
     tradeable = models.BooleanField(
         help_text="Whether this ball can be traded with others", default=True
     )
-    economy = models.ForeignKey(
-        Economy,
+    Ammunition = models.ForeignKey(
+        Ammunition,
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
         help_text="Economical regime of this country",
     )
-    economy_id: int | None
+    Ammunition_id: int | None
     regime = models.ForeignKey(
         Regime, on_delete=models.CASCADE, help_text="Political regime of this country"
     )

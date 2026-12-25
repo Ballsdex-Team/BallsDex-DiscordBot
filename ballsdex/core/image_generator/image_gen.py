@@ -66,8 +66,8 @@ def draw_card(
         image = Image.open(media_path + ball.cached_regime.background)
     image = image.convert("RGBA")
     icon = (
-        Image.open(media_path + ball.cached_economy.icon).convert("RGBA")
-        if ball.cached_economy
+        Image.open(media_path + ball.cached_Ammunition.icon).convert("RGBA")
+        if ball.cached_Ammunition
         else None
     )
 

@@ -10,7 +10,7 @@ from bd_models.models import (
     BlacklistedID,
     BlacklistHistory,
     Block,
-    Economy,
+    Ammunition,
     Friendship,
     GuildConfig,
     Player,
@@ -100,7 +100,7 @@ async def assign_status(request: "HttpRequest", response: dict, user: "User", st
             perms: perm_dict = {
                 Ball: "*",
                 Regime: "*",
-                Economy: "*",
+                Ammunition: "*",
                 Special: "*",
                 BallInstance: "*",
                 BlacklistedGuild: "*",

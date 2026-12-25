@@ -30,7 +30,7 @@ from ballsdex.core.models import (
     Ball,
     BlacklistedGuild,
     BlacklistedID,
-    Economy,
+    Ammunition,
     Regime,
     Special,
     balls,
@@ -231,8 +231,8 @@ class BallsDexBot(commands.AutoShardedBot):
         table.add_row("Regimes", str(len(regimes)))
 
         economies.clear()
-        for economy in await Economy.all():
-            economies[economy.pk] = economy
+        for Ammunition in await Ammunition.all():
+            economies[Ammunition.pk] = Ammunition
         table.add_row("Economies", str(len(economies)))
 
         specials.clear()

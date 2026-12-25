@@ -208,7 +208,7 @@ class Migration(migrations.Migration):
             },
         ),
         migrations.CreateModel(
-            name="Economy",
+            name="Ammunition",
             fields=[
                 (
                     "id",
@@ -224,7 +224,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 "verbose_name_plural": "economies",
-                "db_table": "economy",
+                "db_table": "Ammunition",
                 "managed": False,
             },
         ),

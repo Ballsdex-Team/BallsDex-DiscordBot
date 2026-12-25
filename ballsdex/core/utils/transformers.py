@@ -15,7 +15,7 @@ from tortoise.timezone import now as tortoise_now
 from ballsdex.core.models import (
     Ball,
     BallInstance,
-    Economy,
+    Ammunition,
     Regime,
     Special,
     balls,
@@ -35,7 +35,7 @@ __all__ = (
     "BallInstanceTransform",
     "SpecialTransform",
     "RegimeTransform",
-    "EconomyTransform",
+    "AmmunitionTransform",
 )
 
 
@@ -129,7 +129,7 @@ class ModelTransformer(app_commands.Transformer, Generic[T]):
     async def transform(self, interaction: Interaction["BallsDexBot"], value: str) -> T | None:
         if not value:
             await interaction.response.send_message(
-                "You need to use the autocomplete function for the economy selection."
+                "You need to use the autocomplete function for the Ammunition selection."
             )
             return None
         try:
@@ -311,14 +311,14 @@ class RegimeTransformer(TTLModelTransformer[Regime]):
         return regimes.values()
 
 
-class EconomyTransformer(TTLModelTransformer[Economy]):
-    name = "economy"
-    model = Economy()
+class AmmunitionTransformer(TTLModelTransformer[Ammunition]):
+    name = "Ammunition"
+    model = Ammunition()
 
-    def key(self, model: Economy) -> str:
+    def key(self, model: Ammunition) -> str:
         return model.name
 
-    async def load_items(self) -> Iterable[Economy]:
+    async def load_items(self) -> Iterable[Ammunition]:
         return economies.values()
 
 
@@ -326,6 +326,6 @@ BallTransform = app_commands.Transform[Ball, BallTransformer]
 BallInstanceTransform = app_commands.Transform[BallInstance, BallInstanceTransformer]
 SpecialTransform = app_commands.Transform[Special, SpecialTransformer]
 RegimeTransform = app_commands.Transform[Regime, RegimeTransformer]
-EconomyTransform = app_commands.Transform[Economy, EconomyTransformer]
+AmmunitionTransform = app_commands.Transform[Ammunition, AmmunitionTransformer]
 SpecialEnabledTransform = app_commands.Transform[Special, SpecialEnabledTransformer]
 BallEnabledTransform = app_commands.Transform[Ball, BallEnabledTransformer]
