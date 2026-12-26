@@ -2,7 +2,9 @@ import enum
 from typing import TYPE_CHECKING
 
 import discord
+from asgiref.sync import sync_to_async
 from discord.ui import Button, button
+from django.db import transaction
 
 from ballsdex.core.discord import View
 from ballsdex.core.events import BallGivenEvent, dispatch
@@ -56,6 +58,40 @@ async def check_recipient(bot: "BallsDexBot", new_player: Player, old_player: Pl
     if pre_give.cancelled:
         return pre_give.reason or f"You cannot give {settings.plural_collectible_name} to this player."
     return None
+
+
+@transaction.atomic()
+def perform_donation(
+    countryballs: list[BallInstance], old_player: Player, new_player: Player
+) -> tuple[Trade | None, list[BallInstance]]:
+    """
+    Transfer countryballs to a new player and register the trade. Countryballs that do not belong to `old_player`
+    anymore are skipped.
+
+    Returns
+    -------
+    tuple[Trade | None, list[BallInstance]]
+        The registered trade and the countryballs that were transferred. The trade is `None` if there were none.
+    """
+    owned = {
+        x.pk
+        for x in BallInstance.objects.select_for_update(of=("self",))
+        .filter(pk__in=[x.pk for x in countryballs], player=old_player)
+        .order_by("pk")
+        .only("pk")
+    }
+    transferred = [x for x in countryballs if x.pk in owned]
+    if not transferred:
+        return None, []
+    trade = Trade.objects.create(player1=old_player, player2=new_player)
+    for countryball in transferred:
+        countryball.favorite = False
+        countryball.trade_player = old_player
+        countryball.player = new_player
+        countryball.locked = None  # type: ignore
+        countryball.save(update_fields=("favorite", "trade_player", "player", "locked"))
+        TradeObject.objects.create(trade=trade, ballinstance=countryball, player=old_player)
+    return trade, transferred
 
 
 def dispatch_ball_given(
@@ -135,19 +171,20 @@ class DonationRequest(View):
         for item in self.children:
             item.disabled = True  # type: ignore
         old_player = self.countryball.player
-        self.countryball.favorite = False
-        self.countryball.trade_player = old_player
-        self.countryball.player = self.new_player
-        await self.countryball.asave()
-        trade = await Trade.objects.acreate(player1=old_player, player2=self.new_player)
-        await TradeObject.objects.acreate(trade=trade, ballinstance=self.countryball, player=old_player)
+        trade, _ = await sync_to_async(perform_donation)([self.countryball], old_player, self.new_player)
+        if trade is None:
+            await interaction.response.edit_message(
+                content=interaction.message.content  # type: ignore
+                + f"\n\N{CROSS MARK} This {settings.collectible_name} is no longer available.",
+                view=self,
+            )
+            return
         dispatch_ball_given(self.bot, old_player, self.new_player, [self.countryball], trade)
         await interaction.response.edit_message(
             content=interaction.message.content  # type: ignore
             + "\n\N{WHITE HEAVY CHECK MARK} The donation was accepted!",
             view=self,
         )
-        await self.countryball.unlock()
 
     @button(style=discord.ButtonStyle.danger, emoji="\N{HEAVY MULTIPLICATION X}\N{VARIATION SELECTOR-16}")
     async def deny(self, interaction: Interaction, button: Button):
@@ -203,25 +240,25 @@ class BulkDonationRequest(View):
         self.stop()
         for item in self.children:
             item.disabled = True  # type: ignore
-        trade = await Trade.objects.acreate(player1=self.old_player, player2=self.new_player)
-        for countryball in self.countryballs:
-            countryball.favorite = False
-            countryball.trade_player = self.old_player
-            countryball.player = self.new_player
-            await countryball.asave()
-            await TradeObject.objects.acreate(trade=trade, ballinstance=countryball, player=self.old_player)
-            await countryball.unlock()
-        dispatch_ball_given(self.bot, self.old_player, self.new_player, self.countryballs, trade)
+        trade, transferred = await sync_to_async(perform_donation)(self.countryballs, self.old_player, self.new_player)
+        if trade is None:
+            await interaction.response.edit_message(
+                content=(interaction.message.content if interaction.message else "")
+                + f"\n\N{CROSS MARK} These {settings.plural_collectible_name} are no longer available.",
+                view=self,
+            )
+            return
+        dispatch_ball_given(self.bot, self.old_player, self.new_player, transferred, trade)
         add_view_all_button(
             self,
             self.bot,
-            [countryball.pk for countryball in self.countryballs],
+            [countryball.pk for countryball in transferred],
             sender_id=self.old_player.discord_id,
             recipient_id=self.new_player.discord_id,
         )
         await interaction.response.edit_message(
             content=(interaction.message.content if interaction.message else "")
-            + f"\n\N{WHITE HEAVY CHECK MARK} The donation of {len(self.countryballs)} "
+            + f"\n\N{WHITE HEAVY CHECK MARK} The donation of {len(transferred)} "
             f"{settings.plural_collectible_name} was accepted!",
             view=self,
         )
