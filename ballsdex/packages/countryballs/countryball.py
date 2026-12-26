@@ -381,9 +381,9 @@ class BallSpawnView(LayoutView):
                 dispatch(self.bot, BallSpawnedEvent(view=self, channel=channel))
                 return True
             else:
-                log.warning("Missing permission to spawn ball in channel %s.", channel)
+                log.debug("Missing permission to spawn ball in channel %s.", channel)
         except discord.Forbidden:
-            log.warning(f"Missing permission to spawn ball in channel {channel}.")
+            log.debug(f"Missing permission to spawn ball in channel {channel}.")
         except discord.HTTPException:
             log.error("Failed to spawn ball", exc_info=True)
         return False
