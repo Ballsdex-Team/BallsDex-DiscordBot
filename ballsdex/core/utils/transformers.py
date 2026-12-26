@@ -4,6 +4,7 @@ parsing and validation for various Ballsdex models.
 """
 
 import logging
+import re
 import time
 from datetime import timedelta
 from enum import Enum
@@ -25,6 +26,9 @@ if TYPE_CHECKING:
     from ballsdex.core.bot import BallsDexBot
 
 log = logging.getLogger("ballsdex.core.utils.transformers")
+
+# The ID inside the displayed text of a ball, as in "#3F2A France ATK:+2% HP:-6%"
+LABEL_ID = re.compile(r"#([0-9a-fA-F]{1,8})(?!\w)")
 
 __all__ = (
     "BallTransform",
@@ -139,11 +143,25 @@ class ModelTransformer[T: "Model"](app_commands.Transformer, commands.Converter)
         log.debug(f"{self.name.title()} autocompletion took {round((t2 - t1) * 1000)}ms, {len(choices)} results")
         return choices
 
+    async def get_from_option(self, value: str) -> T:
+        """
+        Return a Django model instance from the value received for a slash command option.
+
+        This is normally the ID set by the autocompletion, but Discord sends whatever was typed if
+        the user did not select a suggestion.
+
+        Raises
+        ------
+        KeyError | ValueError | django.db.models.Model.DoesNotExist
+            Entry does not exist
+        """
+        return await self.get_from_pk(int(value, self.base))
+
     async def transform(self, interaction: discord.Interaction["BallsDexBot"], value: str) -> T:
         if not value:
             raise commands.BadArgument("You need to use the autocomplete function for the economy selection.")
         try:
-            instance = await self.get_from_pk(int(value, self.base))
+            instance = await self.get_from_option(value)
             await self.validate(await commands.Context.from_interaction(interaction), instance)
         except (self.model.DoesNotExist, KeyError, ValueError):
             raise commands.BadArgument(
@@ -172,6 +190,13 @@ class BallInstanceTransformer(ModelTransformer[BallInstance]):
 
     async def get_from_pk(self, value: int) -> BallInstance:
         return await self.get_queryset().prefetch_related("player", "trade_player", "ball").aget(pk=value)
+
+    async def get_from_option(self, value: str) -> BallInstance:
+        # Discord sometimes sends the text of the suggestion instead of its value. A name alone is
+        # refused on purpose, the user may own many of them and the command could give one away.
+        if label := LABEL_ID.search(value):
+            value = label[1]
+        return await super().get_from_option(value)
 
     async def get_from_text(self, value: str) -> BallInstance:
         return await self.get_queryset().aget(pk=int(value, 16))
@@ -263,6 +288,17 @@ class TTLModelTransformer[T: "Model"](ModelTransformer[T]):
             self.items = {x.pk: x for x in await self.load_items()}
             self.last_refresh = t
             self.search_map = {x: self.key(x).lower() for x in self.items.values()}
+
+    async def get_from_option(self, value: str) -> T:
+        try:
+            return await super().get_from_option(value)
+        except (self.model.DoesNotExist, KeyError, ValueError):
+            pass
+        # a name typed in full without selecting the suggestion
+        try:
+            return await self.get_from_text(value.strip())
+        except self.model.MultipleObjectsReturned as e:
+            raise ValueError("Several entries have that name") from e
 
     async def get_options(
         self, interaction: discord.Interaction["BallsDexBot"], value: str

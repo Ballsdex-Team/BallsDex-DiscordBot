@@ -57,6 +57,15 @@ if TYPE_CHECKING:
 log = logging.getLogger("ballsdex.core.bot")
 http_counter = Histogram("discord_http_requests", "HTTP requests", ["key", "code"])
 
+# Argument errors whose message never quotes what the user typed
+SAFE_ARGUMENT_ERRORS = (
+    commands.BadArgument,
+    commands.BadFlagArgument,
+    commands.MissingFlagArgument,
+    commands.MissingRequiredFlag,
+    commands.TooManyFlags,
+)
+
 DEFAULT_PACKAGES = (
     ("admin", "ballsdex.packages.admin"),
     ("balls", "ballsdex.packages.balls"),
@@ -509,6 +518,18 @@ class BallsDexBot(commands.AutoShardedBot):
             log.info(f'{user} ({user.id}) used "{source.command.qualified_name}" in {source.guild} ({guild_id})')
         return True
 
+    @staticmethod
+    def argument_error_message(error: commands.BadArgument) -> str:
+        """
+        Text to display when a command argument was refused.
+
+        The errors built in discord.py quote what the user typed, and repeating it would let anyone
+        make the bot post whatever they want. Only messages known not to do so are displayed.
+        """
+        if type(error) in SAFE_ARGUMENT_ERRORS:
+            return str(error)
+        return "One of the arguments provided is not valid."
+
     async def on_command_error(
         self, context: commands.Context, exception: commands.errors.CommandError | app_commands.AppCommandError
     ):
@@ -518,7 +539,7 @@ class BallsDexBot(commands.AutoShardedBot):
         assert context.command
         match exception:
             case commands.BadArgument():
-                await context.send(exception.args[0])
+                await context.send(self.argument_error_message(exception))
 
             case commands.ConversionError() | commands.UserInputError():
                 # in case we need to know what happened
@@ -534,6 +555,11 @@ class BallsDexBot(commands.AutoShardedBot):
                     f"<t:{math.ceil(time.time() + exception.retry_after)}:R>.",
                     ephemeral=True,
                 )
+
+            case app_commands.TransformerError(__cause__=commands.BadArgument() as cause):
+                # the user's input was refused, the reason is meant to be displayed
+                log.debug("Refused command argument", exc_info=exception)
+                await context.send(self.argument_error_message(cause), ephemeral=True)
 
             case app_commands.TransformerError():
                 await context.send("One of the arguments provided cannot be parsed.", ephemeral=True)
