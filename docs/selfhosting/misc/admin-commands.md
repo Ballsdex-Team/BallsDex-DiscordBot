@@ -52,6 +52,32 @@ or countryballs), use the full name instead. If there are spaces in your name, j
     `b.admin balls` will change to your configured slash command name. The flag `countryball:` will
     also change to your collectible name.
 
+## Developer commands
+
+Bot owners can enable additional commands to debug the bot, such as `b.eval` and `b.dbeval`. They
+are disabled by default, and are loaded by starting the bot with the `--dev` flag.
+
+=== "With Docker"
+
+    Create or edit the file `docker-compose.override.yml` with the following contents, then run
+    `docker compose up -d`.
+
+    ```yaml
+    services:
+      bot:
+        command: python3 -m ballsdex --dev
+    ```
+
+=== "Without Docker"
+
+    ```bash
+    python3 -m django startbot --dev
+    ```
+
+!!! danger
+    These commands can run any code on your machine and read your bot's token. Never run code that
+    you do not understand, even if someone tells you it will fix your bot.
+
 ## Admin commands permissions
 
 As the bot owner, you will always have full access to your bot. If you choose to move your

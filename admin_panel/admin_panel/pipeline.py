@@ -26,7 +26,7 @@ class Status(Enum):
     STAFF = 0  # has a role in the "admin-role-ids" of config.yml
     ADMIN = 1  # has a role in the "root-role-ids" of config.yml
     TEAM_MEMBER = 2  # is a member of the Discord team owning the application
-    CO_OWNER = 3  # has its ID in the "co-owners" section of config.yml
+    CO_OWNER = 3  # has its ID in the "coowners" field of the bot settings
     OWNER = 4  # owns the application
 
 
@@ -64,7 +64,7 @@ async def assign_status(request: "HttpRequest", response: dict, user: "User", st
         )
     elif status == Status.CO_OWNER:
         user.is_superuser = True
-        message = "You were assigned the superuser status because you are a co-owner in config.yml"
+        message = "You were assigned the superuser status because you are a co-owner in the bot settings."
     elif status == Status.OWNER:
         user.is_superuser = True
         message = "You were assigned the superuser status because you are the owner of the application."
@@ -91,7 +91,7 @@ async def configure_status(
         return
     discord_id = int(uid)
 
-    # check if user is a co-owner in config.yml (no API call required)
+    # check if user is a co-owner in the bot settings (no API call required)
     if settings.co_owners and discord_id in settings.co_owners:
         await assign_status(request, response, user, Status.CO_OWNER)
         return

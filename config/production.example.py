@@ -1,5 +1,5 @@
 # Copy this file as "production.py" and set the environment variable
-# DJANGO_SETTINGS_MODULE=admin_panel.settings.production to enable serving over the internet
+# DJANGO_SETTINGS_MODULE=config.production to enable serving over the internet
 
 from admin_panel.settings.production_base import *  # noqa: F403
 
@@ -19,7 +19,7 @@ ALLOWED_HOSTS = [
 # DATABASES["default"].setdefault("OPTIONS", {})["pool"] = {"max_size": 20}
 # If you wonder how many pools you need, check this:
 # https://www.psycopg.org/psycopg3/docs/advanced/pool.html#what-s-the-right-size-for-the-pool
-# The following eval will show you the result of get_stats():
+# The following eval will show you the result of get_stats() (the bot must be started with --dev):
 # b.eval from django.db import connection
 # from asgiref.sync import sync_to_async
 # return await sync_to_async(lambda: connection.pool.get_stats())()

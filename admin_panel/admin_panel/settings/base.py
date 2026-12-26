@@ -107,6 +107,9 @@ else:
         log_dir = ".." / log_dir
     log_dir.mkdir(exist_ok=True)
 
+# the bot and the admin panel are separate processes, sharing a file would break its rotation
+log_file = log_dir / ("ballsdex.log" if "startbot" in sys.argv else "admin-panel.log")
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -129,7 +132,7 @@ LOGGING = {
         "file": {
             "level": logging.INFO,
             "class": "logging.handlers.RotatingFileHandler",
-            "filename": log_dir / "ballsdex.log",
+            "filename": log_file,
             "maxBytes": 8**7,
             "backupCount": 8,
             "formatter": "basic",
