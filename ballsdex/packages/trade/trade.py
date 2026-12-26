@@ -452,7 +452,7 @@ class TradeInstance(LayoutView):
 
     async def on_error(self, interaction: Interaction, error: Exception, item: Item) -> None:
         if isinstance(error, discord.NotFound) and error.code in UNKNOWN_INTERACTION:
-            log.warning("Expired interaction", exc_info=error)
+            log.debug("Expired interaction", exc_info=error)
             return
         log.exception(f"Error in trade between {self.trader1} and {self.trader2}", exc_info=error)
         await self.cleanup()

@@ -72,7 +72,7 @@ class CountryBallsSpawner(commands.Cog):
 
             channel = guild.get_channel(self.cache[guild.id])
             if not channel:
-                log.warning(f"Lost channel {self.cache[guild.id]} for guild {guild.name}.")
+                log.debug(f"Lost channel {self.cache[guild.id]} for guild {guild.name}.")
                 del self.cache[guild.id]
                 return
             spawn_check = await self.bot.hooks.run(
