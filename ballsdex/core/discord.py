@@ -22,7 +22,7 @@ UNKNOWN_INTERACTION = {10062, 10015}
 
 async def _error_handler(interaction: Interaction, error: Exception) -> bool:
     if isinstance(error, discord.NotFound) and error.code in UNKNOWN_INTERACTION:
-        log.warning("Expired interaction", exc_info=error)
+        log.debug("Expired interaction", exc_info=error)
         return True
     if not interaction.is_expired() and interaction.type != discord.InteractionType.autocomplete:
         send = interaction.followup.send if interaction.response.is_done() else interaction.response.send_message

@@ -580,7 +580,7 @@ class BallsDexBot(commands.AutoShardedBot):
                         )
 
                     case discord.NotFound(code=10062) | discord.NotFound(code=10015):
-                        log.warning("Expired interaction", exc_info=exception.original)
+                        log.debug("Expired interaction", exc_info=exception.original)
 
                     case _:
                         # still including traceback because it may be a programming error
