@@ -351,16 +351,11 @@ class TradingUser(Container):
 
         if not self.proposal:
             self.proposal_list.content = "Nothing proposed"
+            if self.view.confirmation_phase and not any(
+                trader.proposal or trader.money for trader in (self.view.trader1, self.view.trader2)
+            ):
+                await self.view.abort("Both of you have locked without proposing anything.")
             return
-        if (
-            (not self.view.trader1.proposal and not self.view.trader1.money)
-            and (not self.view.trader2.proposal and not self.view.trader2.money)
-            and self.view.confirmation_phase
-        ):
-            await self.view.cleanup()
-            self.view.add_item(
-                TextDisplay("Both of you have locked without proposing anything, the trade is cancelled.")
-            )
 
         # replace the select menu with immutable text
         text = ""
@@ -405,9 +400,6 @@ class TradingUser(Container):
         AssertError
             The state does not allow the trade to be finished (cancelled, not locked on both sides). This should not
             happen in a normal UI path.
-        IntegrityError
-            The trade is being finished, but a mutation has been detected and the trade will be cancelled. This usually
-            happens if a proposed countryball is found out to not belong to the original user at this time.
         """
         # this should not be false, but it's safer to crash if that happens
         assert self.view.confirmation_phase is True
@@ -442,6 +434,8 @@ class TradeInstance(LayoutView):
         self.edit_lock = asyncio.Lock()
         self.next_edit_interaction: Interaction | None = None
         self.confirmation_phase_start: datetime | None = None
+        self.aborted = False
+        self.locks_released = False
 
         # APM correlation: every span emitted during this trade is tagged with this id,
         # and carries a span link back to the /trade start trace (populated by the cog).
@@ -465,8 +459,8 @@ class TradeInstance(LayoutView):
 
     async def _timeout(self):
         await asyncio.sleep(TRADE_TIMEOUT)
-        if self.active:
-            await self._cleanup()
+        # the view's own timeout may have fired first, so this can't rely on the trade still being active
+        await self._cleanup()
 
     async def interaction_check(self, interaction: Interaction) -> bool:
         if not await interaction.client.blacklist_check(interaction):
@@ -584,9 +578,9 @@ class TradeInstance(LayoutView):
     @property
     def cancelled(self):
         """
-        `True` if any of the users cancelled.
+        `True` if any of the users cancelled, or if the trade was aborted.
         """
-        return self.trader1.cancelled or self.trader2.cancelled
+        return self.aborted or self.trader1.cancelled or self.trader2.cancelled
 
     @property
     def active(self):
@@ -727,11 +721,14 @@ class TradeInstance(LayoutView):
             PreTradeContext(trade=self, trader1=self.trader1, trader2=self.trader2)
         )
         if pre_trade.cancelled:
-            await self._cleanup()
-            reason = pre_trade.reason or "This trade is not allowed."
-            self.add_item(TextDisplay(f"## The trade has been cancelled\n{reason}"))
+            await self.abort(pre_trade.reason or "This trade is not allowed.")
             return
-        trade = await sync_to_async(self.perform_trade_operation)()
+        try:
+            trade = await sync_to_async(self.perform_trade_operation)()
+        except IntegrityError as e:
+            await self.abort(e.error_message)
+            return
+        self.locks_released = True  # done as part of the transaction
         self.stop()
         dispatch(self.cog.bot, TradeCompletedEvent(trade=trade, trader1=self.trader1, trader2=self.trader2))
         # edition of the message will be triggered by the caller
@@ -739,7 +736,12 @@ class TradeInstance(LayoutView):
 
     async def _cleanup(self):
         self.stop()
-        await BallInstance.objects.filter(id__in=self.trader1.proposal | self.trader2.proposal).aupdate(locked=None)
+        # this can be called again long after the trade ended, at which point the countryballs may have been locked
+        # by something else
+        if not self.locks_released:
+            self.locks_released = True
+            for trader in (self.trader1, self.trader2):
+                await trader.get_queryset().filter(player=trader.player).aupdate(locked=None)
         for item in self.walk_children():
             if hasattr(item, "disabled"):
                 item.disabled = True  # type: ignore
@@ -747,6 +749,19 @@ class TradeInstance(LayoutView):
     async def cleanup(self):
         self.timeout_task.cancel()
         await self._cleanup()
+
+    async def abort(self, reason: str):
+        """
+        Cancel the trade without any of the users asking for it. The message must be edited by the caller.
+
+        Parameters
+        ----------
+        reason: str
+            The reason displayed to both users.
+        """
+        self.aborted = True
+        await self.cleanup()
+        self.add_item(TextDisplay(f"## The trade has been cancelled\n{reason}"))
 
     async def admin_cancel(self, reason: str):
         await self.cleanup()
