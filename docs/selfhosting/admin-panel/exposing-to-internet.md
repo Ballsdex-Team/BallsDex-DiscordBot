@@ -132,27 +132,26 @@ Now that your admin panel is online, there are some additional settings that may
 
 ### Discord OAuth2
 
-If you followed the first guide, you may have configured Discord OAuth2 to login with Discord and not create accounts. **This now applies to your staff too!** Here's how the Discord pipeline works:
+If you followed the first guide, you may have configured Discord OAuth2 to login with Discord and not create accounts. Here's how the Discord pipeline works:
 
 - Does the user have Two-factor authentication enabled?
   - If not, login is immediately denied.
-- Is the user ID in the `co-owners` section of `config.yml`?
+- Is the user ID in the "Coowners" field of the bot settings?
   - If yes, the user is granted the **superuser** status.
 - Is the user ID the owner of the Discord application?
   - If yes, the user is granted the **superuser** status.
-- Is `team-members-are-owners` set to `true` in `config.yml`, and is the user ID part of the Discord developer team that owns the application (regardless of its role)?
+- Is "Team owners" enabled in the bot settings, and is the user ID part of the Discord developer team that owns the application (regardless of its role)?
   - If yes, the user is granted the **superuser** status.
-- Does the user possess one of the roles defined in `root-role-ids` in `config.yml`?
-  - If yes, the user is granted the **staff** status and is assigned the **Admin group** (detailed below).
-- Does the user possess one of the roles defined in `admin-role-ids` in `config.yml`?
-  - If yes, the user is granted the **staff** status and is assigned the **Staff group** (detailed below).
+- Otherwise, the account is created without any access.
+
+This means your staff can also login with Discord, but you must then grant them access yourself. [This page](../misc/admin-commands.md#creating-a-django-user) explains how to do it.
 
 If you have configured a Discord webhook, you will be notified for each new user that registers successfully on your admin panel. It is highly recommended to have this setup!
 
 !!! danger
     Here's the very important part, **staff status is not automatically unassigned if you demote a user in Discord!!**
 
-    When demoting someone (admin/root role removed, removed from the Developer team or the `co-owners` list), you must also go to the admin panel, "Users", edit the user (if they registered on the panel) and untick the "Is Active" box.  
+    When demoting someone (staff member leaving, removed from the Developer team or the "Coowners" field), you must also go to the admin panel, "Users", edit the user (if they registered on the panel) and untick the "Is Active" box.  
     You do not need to untick "Is staff", "Is superuser" or remove permissions groups. Unticking "Is Active" completely disables logging in and invalidates all sessions. If you want to re-enable the user, simply tick this box back.
 
     It is important that you do not delete the user, or you will be losing all audit logs!

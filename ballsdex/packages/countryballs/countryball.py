@@ -171,9 +171,9 @@ class BallSpawnView(LayoutView):
         Force the spawned countryball to have a special event attached. If None, a random one will
         be picked.
     atk_bonus: int | None
-        Force a specific attack bonus if set, otherwise random range defined in config.yml.
+        Force a specific attack bonus if set, otherwise random range defined in the bot settings.
     hp_bonus: int | None
-        Force a specific health bonus if set, otherwise random range defined in config.yml.
+        Force a specific health bonus if set, otherwise random range defined in the bot settings.
     """
 
     def __init__(self, bot: "BallsDexBot", model: Ball):
