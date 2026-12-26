@@ -243,5 +243,7 @@ class Menu[P]:
 
     async def show_page(self, interaction: Interaction, page: int):
         await interaction.response.defer()
+        # quick repeated clicks can be received before the buttons are updated, requesting a page out of bounds
+        page = max(0, min(page, self.source.get_max_pages() - 1))
         await self.set_page(page)
         await interaction.edit_original_response(view=self.view)
