@@ -46,6 +46,13 @@ Set a group to only use a message for the collectibles of that group."""
 
     list_per_page = 100
 
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if field and db_field.name == "group":
+            # the default width makes the list overflow
+            field.widget.attrs["style"] = "width: 12em"
+        return field
+
     def save_model(self, request, obj, form, change):
         if obj.settings_id is None:
             obj.settings = Settings.objects.first()

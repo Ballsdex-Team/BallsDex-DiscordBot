@@ -370,13 +370,9 @@ class PromptMessage(models.Model):
     class Meta:
         constraints = (
             models.UniqueConstraint(
-                fields=("message", "category"),
-                condition=Q(group__isnull=True),
-                name="message_category_unique_together",
-                violation_error_message="This message already exists in this category.",
-            ),
-            models.UniqueConstraint(
-                fields=("message", "category", "group"), name="message_category_group_unique_together"
+                fields=("message", "category", "group"),
+                name="message_category_group_unique_together",
+                nulls_distinct=False,
             ),
         )
 
