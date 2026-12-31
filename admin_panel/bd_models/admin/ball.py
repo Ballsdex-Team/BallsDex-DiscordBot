@@ -75,9 +75,21 @@ class EconomyAdmin(admin.ModelAdmin):
 
 @admin.register(BallGroup)
 class BallGroupAdmin(admin.ModelAdmin):
-    list_display = ("name", "priority", "pk")
+    list_display = ("name", "priority", "spawn_boost", "boost_start_date", "boost_end_date", "pk")
     search_fields = ("name",)
     filter_horizontal = ("countryballs",)
+    fieldsets = [
+        (None, {"fields": ["name", "countryballs", "icon", "priority"]}),
+        (
+            "Spawn boost",
+            {
+                "fields": ["spawn_boost", "boost_start_date", "boost_end_date"],
+                "description": "Change how often the collectibles of this group spawn, optionally for a limited "
+                "time. As soon as the group is loaded in the bot's cache, the boost will automatically start and stop "
+                "at the specified time.",
+            },
+        ),
+    ]
 
 
 @admin.register(Variant)

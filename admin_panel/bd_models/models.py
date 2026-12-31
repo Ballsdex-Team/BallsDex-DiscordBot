@@ -13,6 +13,7 @@ from discord.utils import format_dt
 from django.contrib import admin
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q
 from django.db.models.functions import Cast
@@ -381,6 +382,18 @@ class BallGroup(models.Model):
 
     icon = models.ImageField(max_length=200, null=True, blank=True, help_text="256x256 PNG image")
     priority = models.FloatField(default=0, help_text="Priority for group list (higher is rightwards)")
+    spawn_boost = models.FloatField(
+        default=1.0,
+        validators=(MinValueValidator(0.01),),
+        help_text="Multiplies the rarity of every collectible of this group when spawning. 2 makes them spawn twice "
+        "as often relative to the others, 0.5 half as often. Boosts of multiple groups are multiplied together.",
+    )
+    boost_start_date = models.DateTimeField(
+        blank=True, null=True, help_text="Start time of the spawn boost. If blank, starts immediately"
+    )
+    boost_end_date = models.DateTimeField(
+        blank=True, null=True, help_text="End time of the spawn boost. If blank, the boost is permanent"
+    )
 
     objects: Manager[Self] = Manager()
 
@@ -391,6 +404,15 @@ class BallGroup(models.Model):
         db_table = "ballgroup"
         verbose_name = "group"
         verbose_name_plural = "groups"
+        constraints = (
+            models.CheckConstraint(
+                condition=Q(boost_start_date__isnull=True)
+                | Q(boost_end_date__isnull=True)
+                | Q(boost_start_date__lte=F("boost_end_date")),
+                name="ballgroup_boost_start_date_lte_end_date",
+                violation_error_message="The start date must be before the end date.",
+            ),
+        )
 
     def __str__(self) -> str:
         return self.name
@@ -398,6 +420,18 @@ class BallGroup(models.Model):
     @cached_property
     def balls(self) -> list[Ball]:
         return [balls[i] for i in self._ball_ids if i in balls]
+
+    @property
+    def active_spawn_boost(self) -> float:
+        """
+        The spawn boost currently in effect, which is 1 outside of its date range.
+        """
+        now = timezone.now()
+        if self.boost_start_date and now < self.boost_start_date:
+            return 1.0
+        if self.boost_end_date and now > self.boost_end_date:
+            return 1.0
+        return self.spawn_boost
 
 
 class Variant(models.Model):
