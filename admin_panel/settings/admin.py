@@ -30,19 +30,18 @@ class PromptMessageAdmin(admin.ModelAdmin):
 {ball} is the spawned collectible's name
 {emoji} is the collectible's emoji.
 {wrong} is what the user put for a wrong message.
-{group} is the collectible's group. Messages using it are skipped for collectibles without a group.
+{group} is the collectible's group, or nothing if it doesn't have one.
 {regime} is the collectible's regime.
 {server} is the server's name.
-Set a group to only use a message for the collectibles of that group.
-Click on the dates of a message to change its date range or restrict it to a special event."""
+Click on the dates of a message to change its date range, or restrict it to a group or a special event."""
 
     formfield_overrides = {models.TextField: {"widget": widgets.Textarea({"rows": 2, "cols": 60})}}
 
     list_display = ("category", "message", "rarity", "group", "special", "dates")
-    list_editable = ("category", "message", "rarity", "group")
+    list_editable = ("category", "message", "rarity")
 
     list_filter = ("category", "group", "special")
-    list_select_related = ("special",)
+    list_select_related = ("group", "special")
     autocomplete_fields = ("group", "special")
     exclude = ("settings", "id")
 
@@ -52,13 +51,6 @@ Click on the dates of a message to change its date range or restrict it to a spe
     search_fields = ("message",)
 
     list_per_page = 100
-
-    def formfield_for_foreignkey(self, db_field, request, **kwargs):
-        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
-        if field and db_field.name == "group":
-            # the default width makes the list overflow
-            field.widget.attrs["style"] = "width: 12em"
-        return field
 
     @admin.display(description="Dates", ordering="start_date")
     def dates(self, obj: PromptMessage) -> str:

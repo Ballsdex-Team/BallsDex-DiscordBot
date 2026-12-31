@@ -578,7 +578,7 @@ class BallSpawnView(LayoutView):
                 mention=mention,
                 model=self.model,
                 bot=self.bot,
-                special=ball.specialcard,
+                instance=ball,
                 guild=self.message.guild if self.message else None,
             )
             + " "

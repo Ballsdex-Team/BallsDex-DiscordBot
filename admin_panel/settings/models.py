@@ -22,7 +22,7 @@ if TYPE_CHECKING:
     import discord
 
     from ballsdex.core.bot import BallsDexBot
-    from bd_models.models import Ball, Special
+    from bd_models.models import Ball, BallInstance
 
 COLON_IDS_RE = re.compile(r"^(\d{17,21}(;\d{17,21})*)?$")
 SLASH_COMMAND_RE = regex.compile(
@@ -283,10 +283,10 @@ class Settings(models.Model):
     tips: models.QuerySet[Tip]
 
     def _pick_prompt(
-        self, category: PromptMessage.PromptType, model: Ball | None, special: Special | None
+        self, category: PromptMessage.PromptType, model: Ball | None, instance: BallInstance | None
     ) -> PromptMessage | None:
         group_ids = {group.pk for group in model.cached_groups} if model else set()
-        special_id = special.pk if special else None
+        special_id = instance.special_id if instance else None
         prompts = [
             x
             for x in self.prompts.all()
@@ -294,15 +294,13 @@ class Settings(models.Model):
             and x.is_active
             and (x.group_id is None or x.group_id in group_ids)
             and (x.special_id is None or x.special_id == special_id)
-            # there would be nothing to replace the placeholder with
-            and (group_ids or "{group}" not in x.message)
         ]
         if not prompts:
             return None
         return random.choices(population=prompts, weights=[x.rarity for x in prompts], k=1)[0]
 
     def get_random_message(
-        self, category: PromptMessage.PromptType, model: Ball | None = None, special: Special | None = None
+        self, category: PromptMessage.PromptType, model: Ball | None = None, instance: BallInstance | None = None
     ) -> str:
         """
         Pick a random message of the given category, weighted by rarity.
@@ -314,16 +312,16 @@ class Settings(models.Model):
         model: Ball | None
             The collectible the message is about. Messages restricted to a group are only picked if
             the collectible belongs to that group. If omitted, these messages are never picked.
-        special: Special | None
-            The special event of the caught collectible. Messages restricted to a special event are
-            only picked if it matches. If omitted, these messages are never picked.
+        instance: BallInstance | None
+            The caught collectible, if any. Messages restricted to a special event are only picked if
+            the instance has it. If omitted, these messages are never picked.
 
         Returns
         -------
         str
             The raw message. If there is no message available, a default one is returned.
         """
-        prompt = self._pick_prompt(category, model, special)
+        prompt = self._pick_prompt(category, model, instance)
         return prompt.message if prompt else DEFAULT_MESSAGES[category]
 
     def get_formatted_message(
@@ -333,7 +331,7 @@ class Settings(models.Model):
         mention: str,
         bot: BallsDexBot,
         *,
-        special: Special | None = None,
+        instance: BallInstance | None = None,
         guild: discord.Guild | None = None,
         **kwargs: str,
     ) -> str:
@@ -350,8 +348,8 @@ class Settings(models.Model):
             The mention of the user, replacing `{user}`.
         bot: BallsDexBot
             The bot, used to resolve emojis.
-        special: Special | None
-            The special event of the caught collectible, if any.
+        instance: BallInstance | None
+            The caught collectible, if any.
         guild: discord.Guild | None
             The server where the message is sent, replacing `{server}`.
         **kwargs: str
@@ -362,13 +360,16 @@ class Settings(models.Model):
         str
             The formatted message, or the raw message if its placeholders are invalid.
         """
-        prompt = self._pick_prompt(category, model, special)
+        from bd_models.models import groups
+
+        prompt = self._pick_prompt(category, model, instance)
         message = prompt.message if prompt else DEFAULT_MESSAGES[category]
         if "{group}" in message:
-            groups = model.cached_groups
-            # a restricted message must display its own group, not the one with the highest priority
-            group = next((x for x in groups if prompt and x.pk == prompt.group_id), groups[0])
-            kwargs["group"] = group.name
+            if prompt and prompt.group_id:
+                # a restricted message must display its own group, not the one with the highest priority
+                kwargs["group"] = groups[prompt.group_id].name
+            else:
+                kwargs["group"] = next((x.name for x in model.cached_groups), "")
         if "{regime}" in message:
             kwargs["regime"] = model.cached_regime.name
         try:
@@ -378,7 +379,7 @@ class Settings(models.Model):
                 emoji=str(bot.get_emoji(model.emoji_id)),
                 collectible=self.collectible_name,
                 collectibles=self.plural_collectible_name,
-                # server names are chosen by users, they must not be able to ping
+                # server names are chosen by users, and not all prompts are sent with restricted mentions
                 server=escape_markdown(escape_mentions(guild.name)) if guild else "this server",
                 **{k: str(v) for k, v in kwargs.items()},
             )
@@ -526,8 +527,8 @@ class PromptMessage(models.Model):
             raise ValidationError({"message": e})
 
     def validate_constraints(self, exclude: set[str] | None = None) -> None:
-        # the special event isn't editable from the admin list, but constraints using it must still be checked there
-        super().validate_constraints(exclude=set(exclude or ()) - {"special"})
+        # these fields aren't editable from the admin list, but constraints using them must still be checked there
+        super().validate_constraints(exclude=set(exclude or ()) - {"group", "special"})
 
     def __str__(self) -> str:
         return self.message
