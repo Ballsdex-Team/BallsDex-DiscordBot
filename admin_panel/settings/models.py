@@ -132,7 +132,13 @@ class Settings(models.Model):
 
     tip_chance = models.PositiveIntegerField(
         help_text="Percentage of spawns displaying a random tip below the message. A value of 10 means 10% of "
-        "spawns. Set to 0 to disable tips entirely. Server admins can also opt out individually.",
+        "spawns. Set to 0 to disable tips on spawns. Server admins can also opt out individually.",
+        default=0,
+        validators=(MaxValueValidator(100),),
+    )
+    command_tip_chance = models.PositiveIntegerField(
+        help_text="Percentage of collection commands (list, completion, duplicate and compare) displaying a random "
+        "tip below their output. Set to 0 to disable tips on commands. Server admins can also opt out individually.",
         default=0,
         validators=(MaxValueValidator(100),),
     )

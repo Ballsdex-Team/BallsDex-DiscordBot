@@ -61,7 +61,7 @@ Set a group to only use a message for the collectibles of that group."""
 
 @admin.register(Tip)
 class TipAdmin(admin.ModelAdmin):
-    search_help_text = """Tips are displayed in a box below spawn messages, one picked at random.
+    search_help_text = """Tips are displayed below spawn messages and commands, one picked at random.
 {collectible} is the collectible name.
 {collectibles} is the plural collectible name.
 {bot} is the bot's name.
@@ -138,6 +138,7 @@ class SettingsAdmin(admin.ModelAdmin):
                     "spawn_chance_max",
                     "show_rarity",
                     "tip_chance",
+                    "command_tip_chance",
                     "tip_position",
                     "tip_container",
                     "spawn_manager",
