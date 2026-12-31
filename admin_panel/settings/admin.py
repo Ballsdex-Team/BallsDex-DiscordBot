@@ -5,6 +5,8 @@ from django import forms
 from django.contrib import admin, messages
 from django.db import models
 from django.forms import widgets
+from django.utils.formats import date_format
+from django.utils.timezone import localtime
 from django_admin_action_forms import AdminActionForm, action_with_form
 
 from .models import PromptMessage, Settings, Tip
@@ -22,25 +24,30 @@ class YAMLImportForm(AdminActionForm):
 
 @admin.register(PromptMessage)
 class PromptMessageAdmin(admin.ModelAdmin):
-    search_help_text = """{user} will mention the user.
+    search_help_text = """{user} will mention the user, not available for spawn messages.
 {collectible} is the collectible name.
 {collectibles} is the plural collectible name.
 {ball} is the spawned collectible's name
 {emoji} is the collectible's emoji.
 {wrong} is what the user put for a wrong message.
-Set a group to only use a message for the collectibles of that group."""
+{group} is the collectible's group. Messages using it are skipped for collectibles without a group.
+{regime} is the collectible's regime.
+{server} is the server's name.
+Set a group to only use a message for the collectibles of that group.
+Click on the dates of a message to change its date range or restrict it to a special event."""
 
     formfield_overrides = {models.TextField: {"widget": widgets.Textarea({"rows": 2, "cols": 60})}}
 
-    list_display = ("category", "message", "rarity", "group")
+    list_display = ("category", "message", "rarity", "group", "special", "dates")
     list_editable = ("category", "message", "rarity", "group")
 
-    list_filter = ("category", "group")
-    autocomplete_fields = ("group",)
+    list_filter = ("category", "group", "special")
+    list_select_related = ("special",)
+    autocomplete_fields = ("group", "special")
     exclude = ("settings", "id")
 
-    # otherwise, category is link
-    list_display_links = None
+    # editable fields cannot be links
+    list_display_links = ("dates",)
 
     search_fields = ("message",)
 
@@ -52,6 +59,18 @@ Set a group to only use a message for the collectibles of that group."""
             # the default width makes the list overflow
             field.widget.attrs["style"] = "width: 12em"
         return field
+
+    @admin.display(description="Dates", ordering="start_date")
+    def dates(self, obj: PromptMessage) -> str:
+        start = date_format(localtime(obj.start_date), "Y-m-d") if obj.start_date else None
+        end = date_format(localtime(obj.end_date), "Y-m-d") if obj.end_date else None
+        if start and end:
+            return f"{start} to {end}"
+        if start:
+            return f"From {start}"
+        if end:
+            return f"Until {end}"
+        return "Always"
 
     def save_model(self, request, obj, form, change):
         if obj.settings_id is None:

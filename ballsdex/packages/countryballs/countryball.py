@@ -62,6 +62,7 @@ class CountryballNamePrompt(Modal, title=f"Catch this {settings.collectible_name
             mention=interaction.user.mention,
             model=self.view.model,
             bot=interaction.client,
+            guild=interaction.guild,
         )
         await interaction.followup.send(slow_message, ephemeral=True, allowed_mentions=await can_mention([player]))
 
@@ -84,6 +85,7 @@ class CountryballNamePrompt(Modal, title=f"Catch this {settings.collectible_name
                 mention=interaction.user.mention,
                 model=self.view.model,
                 bot=interaction.client,
+                guild=interaction.guild,
                 wrong=wrong_name,
             )
             await interaction.followup.send(
@@ -140,6 +142,7 @@ class CatchRow(ActionRow["BallSpawnView"]):
                 mention=interaction.user.mention,
                 model=self.spawn_view.model,
                 bot=interaction.client,
+                guild=interaction.guild,
             )
             await interaction.response.send_message(slow_message, ephemeral=True)
         else:
@@ -369,7 +372,11 @@ class BallSpawnView(LayoutView):
             permissions = channel.permissions_for(channel.guild.me)
             if permissions.attach_files and permissions.send_messages:
                 spawn_message = settings.get_formatted_message(
-                    category=PromptMessage.PromptType.SPAWN, mention="", model=self.model, bot=self.bot
+                    category=PromptMessage.PromptType.SPAWN,
+                    mention="",
+                    model=self.model,
+                    bot=self.bot,
+                    guild=channel.guild,
                 )
                 await self.build(spawn_message, file_name, channel.guild.id)
 
@@ -567,7 +574,12 @@ class BallSpawnView(LayoutView):
 
         caught_message = (
             settings.get_formatted_message(
-                category=PromptMessage.PromptType.CATCH, mention=mention, model=self.model, bot=self.bot
+                category=PromptMessage.PromptType.CATCH,
+                mention=mention,
+                model=self.model,
+                bot=self.bot,
+                special=ball.specialcard,
+                guild=self.message.guild if self.message else None,
             )
             + " "
         )
