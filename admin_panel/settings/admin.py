@@ -27,14 +27,16 @@ class PromptMessageAdmin(admin.ModelAdmin):
 {collectibles} is the plural collectible name.
 {ball} is the spawned collectible's name
 {emoji} is the collectible's emoji.
-{wrong} is what the user put for a wrong message"""
+{wrong} is what the user put for a wrong message.
+Set a group to only use a message for the collectibles of that group."""
 
     formfield_overrides = {models.TextField: {"widget": widgets.Textarea({"rows": 2, "cols": 60})}}
 
-    list_display = ("category", "message", "rarity")
-    list_editable = ("category", "message", "rarity")
+    list_display = ("category", "message", "rarity", "group")
+    list_editable = ("category", "message", "rarity", "group")
 
-    list_filter = ("category",)
+    list_filter = ("category", "group")
+    autocomplete_fields = ("group",)
     exclude = ("settings", "id")
 
     # otherwise, category is link
@@ -43,6 +45,13 @@ class PromptMessageAdmin(admin.ModelAdmin):
     search_fields = ("message",)
 
     list_per_page = 100
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        field = super().formfield_for_foreignkey(db_field, request, **kwargs)
+        if field and db_field.name == "group":
+            # the default width makes the list overflow
+            field.widget.attrs["style"] = "width: 12em"
+        return field
 
     def save_model(self, request, obj, form, change):
         if obj.settings_id is None:

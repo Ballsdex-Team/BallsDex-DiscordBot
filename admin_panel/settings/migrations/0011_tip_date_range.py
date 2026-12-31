@@ -4,7 +4,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [("settings", "0009_alter_settings_balls_slash_name_and_more")]
+    dependencies = [("settings", "0010_promptmessage_group")]
 
     operations = [
         migrations.AddField(
