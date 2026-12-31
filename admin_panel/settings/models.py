@@ -243,45 +243,35 @@ class Settings(models.Model):
     prompts: models.QuerySet[PromptMessage]
     tips: models.QuerySet[Tip]
 
-    @cached_property
-    def catch_messages(self) -> dict[str, float]:
-        return {x.message: x.rarity for x in self.prompts.all() if x.category == PromptMessage.PromptType.CATCH}
+    def get_random_message(self, category: PromptMessage.PromptType, model: Ball | None = None) -> str:
+        """
+        Pick a random message of the given category, weighted by rarity.
 
-    @cached_property
-    def wrong_messages(self) -> dict[str, float]:
-        return {x.message: x.rarity for x in self.prompts.all() if x.category == PromptMessage.PromptType.WRONG}
+        Parameters
+        ----------
+        category: PromptMessage.PromptType
+            The category of the message to pick.
+        model: Ball | None
+            The collectible the message is about. Messages restricted to a group are only picked if
+            the collectible belongs to that group. If omitted, these messages are never picked.
 
-    @cached_property
-    def spawn_messages(self) -> dict[str, float]:
-        return {x.message: x.rarity for x in self.prompts.all() if x.category == PromptMessage.PromptType.SPAWN}
-
-    @cached_property
-    def slow_messages(self) -> dict[str, float]:
-        return {x.message: x.rarity for x in self.prompts.all() if x.category == PromptMessage.PromptType.SLOW}
-
-    def get_random_message(self, category: PromptMessage.PromptType):
-        match category:
-            case PromptMessage.PromptType.CATCH:
-                return random.choices(
-                    population=list(self.catch_messages.keys()), weights=list(self.catch_messages.values()), k=1
-                )[0]
-            case PromptMessage.PromptType.WRONG:
-                return random.choices(
-                    population=list(self.wrong_messages.keys()), weights=list(self.wrong_messages.values()), k=1
-                )[0]
-            case PromptMessage.PromptType.SPAWN:
-                return random.choices(
-                    population=list(self.spawn_messages.keys()), weights=list(self.spawn_messages.values()), k=1
-                )[0]
-            case PromptMessage.PromptType.SLOW:
-                return random.choices(
-                    population=list(self.slow_messages.keys()), weights=list(self.slow_messages.values()), k=1
-                )[0]
+        Returns
+        -------
+        str
+            The raw message. If there is no message available, a default one is returned.
+        """
+        group_ids = {group.pk for group in model.cached_groups} if model else set()
+        prompts = [
+            x for x in self.prompts.all() if x.category == category and (x.group_id is None or x.group_id in group_ids)
+        ]
+        if not prompts:
+            return DEFAULT_MESSAGES[category]
+        return random.choices(population=prompts, weights=[x.rarity for x in prompts], k=1)[0].message
 
     def get_formatted_message(
         self, category: PromptMessage.PromptType, model: Ball, mention: str, bot: BallsDexBot, **kwargs: str
     ):
-        message = self.get_random_message(category)
+        message = self.get_random_message(category, model)
         try:
             return message.format(
                 user=mention,
@@ -365,14 +355,38 @@ class PromptMessage(models.Model):
     message = models.TextField(help_text="The message to send")
     category = models.PositiveSmallIntegerField(help_text="Message category", choices=PromptType)
     rarity = models.FloatField(default=1.0, help_text="Weight of message.")
+    group = models.ForeignKey(
+        "bd_models.BallGroup",
+        # not SET_NULL, otherwise the message would become available to every collectible
+        on_delete=models.CASCADE,
+        related_name="prompts",
+        blank=True,
+        null=True,
+        help_text="If set, this message is only picked for collectibles belonging to this group. "
+        "Deleting the group also deletes the message.",
+    )
+    group_id: int | None
 
     class Meta:
         constraints = (
-            models.UniqueConstraint(fields=("message", "category"), name="message_category_unique_together"),
+            models.UniqueConstraint(
+                fields=("message", "category", "group"),
+                name="message_category_group_unique_together",
+                nulls_distinct=False,
+            ),
         )
 
     def __str__(self) -> str:
         return self.message
+
+
+# used when a category has no message available for a collectible
+DEFAULT_MESSAGES: dict[int, str] = {
+    PromptMessage.PromptType.CATCH: "{user} You caught **{ball}**!",
+    PromptMessage.PromptType.WRONG: "{user} Wrong name!",
+    PromptMessage.PromptType.SPAWN: "A wild {collectible} appeared!",
+    PromptMessage.PromptType.SLOW: "{user} Sorry, this {collectible} was caught already!",
+}
 
 
 class Tip(models.Model):
