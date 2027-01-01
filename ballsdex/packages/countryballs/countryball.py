@@ -11,25 +11,13 @@ import discord
 from discord.ui import ActionRow, Button, Item, MediaGallery, TextDisplay, TextInput, button
 from django.utils import timezone
 
-from ballsdex.core.discord import Container, LayoutView, Modal
+from ballsdex.core.discord import LayoutView, Modal
 from ballsdex.core.events import BallCaughtEvent, BallSpawnedEvent, dispatch
 from ballsdex.core.hooks import CatchMessageContext, CatchRollContext, PreCatchContext
 from ballsdex.core.metrics import caught_balls
-from ballsdex.core.utils.formatting import format_command_mentions
+from ballsdex.core.utils.tips import build_tip_item, roll_tip
 from ballsdex.core.utils.utils import can_mention
-from bd_models.models import (
-    Ball,
-    BallGroup,
-    BallInstance,
-    GuildConfig,
-    Player,
-    Special,
-    Trade,
-    TradeObject,
-    balls,
-    groups,
-    specials,
-)
+from bd_models.models import Ball, BallGroup, BallInstance, Player, Special, Trade, TradeObject, balls, groups, specials
 from settings.models import PromptMessage, Settings, settings
 
 if TYPE_CHECKING:
@@ -304,17 +292,7 @@ class BallSpawnView(LayoutView):
             A formatted tip, or `None` if tips are disabled, no tip is configured, or the roll
             against `tip_chance` failed.
         """
-        if not settings.tip_chance or random.randint(1, 100) > settings.tip_chance:
-            return None
-        if guild_id is not None:
-            # a missing guild config means the default value, which is enabled
-            enabled = (
-                await GuildConfig.objects.filter(guild_id=guild_id).values_list("tips_enabled", flat=True).afirst()
-            )
-            if enabled is False:
-                return None
-        tip = settings.get_formatted_tip()
-        return format_command_mentions(tip, self.bot) if tip else None
+        return await roll_tip(self.bot, settings.tip_chance, guild_id)
 
     async def build(self, spawn_message: str, file_name: str, guild_id: int | None = None) -> None:
         """
@@ -336,8 +314,7 @@ class BallSpawnView(LayoutView):
 
         tip_item: Item[LayoutView] | None = None
         if tip := await self.get_tip(guild_id):
-            text = TextDisplay(f"-# \N{ELECTRIC LIGHT BULB} {tip}")
-            tip_item = Container(text) if settings.tip_container else text
+            tip_item = build_tip_item(tip)
 
         if tip_item and settings.tip_position == Settings.TipPosition.ABOVE_BUTTON:
             self.add_item(tip_item)

@@ -72,7 +72,7 @@ Click on the dates of a message to change its date range, or restrict it to a gr
 
 @admin.register(Tip)
 class TipAdmin(admin.ModelAdmin):
-    search_help_text = """Tips are displayed in a box below spawn messages, one picked at random.
+    search_help_text = """Tips are displayed below spawn messages and commands, one picked at random.
 Set a start and/or end date to only display a tip during that period.
 {collectible} is the collectible name.
 {collectibles} is the plural collectible name.
@@ -150,6 +150,7 @@ class SettingsAdmin(admin.ModelAdmin):
                     "spawn_chance_max",
                     "show_rarity",
                     "tip_chance",
+                    "command_tip_chance",
                     "tip_position",
                     "tip_container",
                     "spawn_manager",

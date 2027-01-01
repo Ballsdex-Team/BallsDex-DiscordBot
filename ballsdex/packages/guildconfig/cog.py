@@ -175,15 +175,17 @@ class Config(commands.GroupCog):
     @app_commands.checks.bot_has_permissions(send_messages=True)
     async def toggletips(self, interaction: discord.Interaction["BallsDexBot"]):
         """
-        Show or hide the tips displayed below spawn messages in this server.
+        Show or hide the tips displayed below spawn messages and commands in this server.
         """
         config, created = await GuildConfig.objects.aget_or_create(guild_id=interaction.guild_id)
         config.tips_enabled = not config.tips_enabled  # type: ignore
         await config.asave()
         if config.tips_enabled:
-            await interaction.response.send_message("Tips will now be displayed below spawn messages.")
+            await interaction.response.send_message("Tips will now be displayed below spawn messages and commands.")
         else:
-            await interaction.response.send_message("Tips will no longer be displayed below spawn messages.")
+            await interaction.response.send_message(
+                "Tips will no longer be displayed below spawn messages and commands."
+            )
 
     @app_commands.command()
     @app_commands.checks.has_permissions(manage_guild=True)

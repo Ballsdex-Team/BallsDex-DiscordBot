@@ -14,6 +14,7 @@ from ballsdex.core.discord import LayoutView as TrackedLayoutView
 from ballsdex.core.utils.buttons import ConfirmChoiceView
 from ballsdex.core.utils.menus import ChunkedListSource, Menu, SelectFormatter, TextFormatter, TextSource
 from ballsdex.core.utils.sorting import FilteringChoices, SortingChoices, filter_balls, sort_balls
+from ballsdex.core.utils.tips import build_tip_item, get_command_tip
 from ballsdex.core.utils.transformers import (
     BallEnabledTransform,
     BallGroupTransform,
@@ -183,6 +184,8 @@ class Balls(commands.GroupCog, group_name=settings.balls_slash_name):
             view.header.content = f"Viewing {user_obj.name}'s {settings.plural_collectible_name}"
         else:
             view.header.content = f"Viewing your {settings.plural_collectible_name}"
+        if tip := await get_command_tip(interaction):
+            view.add_item(build_tip_item(tip))
         message = await interaction.followup.send(view=view, wait=True)
         view.original_message = message
 
@@ -348,8 +351,13 @@ class Balls(commands.GroupCog, group_name=settings.balls_slash_name):
         display = TextDisplay("")
         container.add_item(display)
         view.add_item(container)
-        menu = Menu(self.bot, view, TextSource(text, delims=[" \n###", " "]), TextFormatter(display))
+        tip = await get_command_tip(interaction)
+        # leave enough space for the tip on every page
+        source = TextSource(text, delims=[" \n###", " "], page_length=3900 - len(tip))
+        menu = Menu(self.bot, view, source, TextFormatter(display))
         await menu.init()
+        if tip:
+            view.add_item(build_tip_item(tip))
         await interaction.followup.send(view=view)
 
     @app_commands.command()
@@ -998,6 +1006,8 @@ class Balls(commands.GroupCog, group_name=settings.balls_slash_name):
         view.header.content = f"View your duplicate {type.value}{order_msg}."
         menu = Menu(self.bot, view, ChunkedListSource(entries), SelectFormatter(view.callback))
         await menu.init(position=2)
+        if tip := await get_command_tip(interaction):
+            view.add_item(build_tip_item(tip))
         message = await interaction.followup.send(view=view, wait=True)
         view.original_message = message
 
@@ -1142,8 +1152,13 @@ class Balls(commands.GroupCog, group_name=settings.balls_slash_name):
         display = TextDisplay("")
         container.add_item(display)
         view.add_item(container)
-        menu = Menu(self.bot, view, TextSource(text, delims=["\n###", " "]), TextFormatter(display))
+        tip = await get_command_tip(interaction)
+        # leave enough space for the tip on every page
+        source = TextSource(text, delims=["\n###", " "], page_length=3900 - len(tip))
+        menu = Menu(self.bot, view, source, TextFormatter(display))
         await menu.init()
+        if tip:
+            view.add_item(build_tip_item(tip))
         await interaction.followup.send(view=view)
 
     @app_commands.command()
