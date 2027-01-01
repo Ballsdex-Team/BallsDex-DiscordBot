@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [("settings", "0010_promptmessage_group")]
+    dependencies = [("settings", "0011_tip_date_range")]
 
     operations = [
         migrations.AddField(
