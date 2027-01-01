@@ -5,7 +5,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    dependencies = [("bd_models", "0021_ballgroup_icon_ballgroup_priority"), ("settings", "0010_promptmessage_group")]
+    dependencies = [("bd_models", "0021_ballgroup_icon_ballgroup_priority"), ("settings", "0011_tip_date_range")]
 
     operations = [
         migrations.RemoveConstraint(model_name="promptmessage", name="message_category_group_unique_together"),

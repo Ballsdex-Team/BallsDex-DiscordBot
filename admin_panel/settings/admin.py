@@ -73,6 +73,7 @@ Click on the dates of a message to change its date range, or restrict it to a gr
 @admin.register(Tip)
 class TipAdmin(admin.ModelAdmin):
     search_help_text = """Tips are displayed in a box below spawn messages, one picked at random.
+Set a start and/or end date to only display a tip during that period.
 {collectible} is the collectible name.
 {collectibles} is the plural collectible name.
 {bot} is the bot's name.
@@ -80,8 +81,8 @@ class TipAdmin(admin.ModelAdmin):
 
     formfield_overrides = {models.TextField: {"widget": widgets.Textarea({"rows": 2, "cols": 60})}}
 
-    list_display = ("message", "enabled", "rarity")
-    list_editable = ("message", "enabled", "rarity")
+    list_display = ("message", "enabled", "rarity", "start_date", "end_date")
+    list_editable = ("message", "enabled", "rarity", "start_date", "end_date")
 
     list_filter = ("enabled",)
     exclude = ("settings", "id")
