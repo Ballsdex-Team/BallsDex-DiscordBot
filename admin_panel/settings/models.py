@@ -13,6 +13,7 @@ from django.db.models import F, Q
 from django.db.models.signals import post_init
 from django.dispatch import receiver
 from django.forms import ValidationError
+from django.utils import timezone
 from django.utils.functional import cached_property
 
 if TYPE_CHECKING:
@@ -284,13 +285,14 @@ class Settings(models.Model):
         except ValueError, IndexError, KeyError:
             return message
 
-    @cached_property
+    # not cached, as the active tips change over time with their date ranges
+    @property
     def tip_messages(self) -> dict[str, float]:
-        return {x.message: x.rarity for x in self.tips.all() if x.enabled}
+        return {x.message: x.rarity for x in self.tips.all() if x.is_active}
 
     def get_random_tip(self) -> str | None:
         """
-        Pick a random tip, weighted by rarity. Returns `None` if no tip is enabled.
+        Pick a random tip, weighted by rarity. Returns `None` if no tip is currently active.
         """
         tips = self.tip_messages
         if not tips:
@@ -299,7 +301,7 @@ class Settings(models.Model):
 
     def get_formatted_tip(self) -> str | None:
         """
-        Pick a random tip and substitute its placeholders. Returns `None` if no tip is enabled.
+        Pick a random tip and substitute its placeholders. Returns `None` if no tip is currently active.
 
         Slash command references (`</command name>`) are *not* resolved here, since this requires
         the bot to be running. Use `ballsdex.core.utils.formatting.format_command_mentions` for this.
@@ -394,9 +396,34 @@ class Tip(models.Model):
     message = models.TextField(help_text="The tip to display below spawn messages")
     enabled = models.BooleanField(default=True, help_text="Disabled tips are never picked.")
     rarity = models.FloatField(default=1.0, help_text="Weight of tip.")
+    start_date = models.DateTimeField(
+        blank=True, null=True, help_text="When the tip starts being displayed. If blank, starts immediately"
+    )
+    end_date = models.DateTimeField(
+        blank=True, null=True, help_text="When the tip stops being displayed. If blank, the tip never expires"
+    )
 
     class Meta:
-        constraints = (models.UniqueConstraint(fields=("message",), name="tip_message_unique"),)
+        constraints = (
+            models.UniqueConstraint(fields=("message",), name="tip_message_unique"),
+            models.CheckConstraint(
+                condition=Q(start_date__isnull=True) | Q(end_date__isnull=True) | Q(start_date__lte=F("end_date")),
+                name="tip_start_date_lte_end_date",
+                violation_error_message="The start date must be before the end date.",
+            ),
+        )
+
+    @property
+    def is_active(self) -> bool:
+        """
+        Whether the tip is enabled and the current time is within its date range.
+        """
+        now = timezone.now()
+        return (
+            self.enabled
+            and (self.start_date is None or self.start_date <= now)
+            and (self.end_date is None or now <= self.end_date)
+        )
 
     def __str__(self) -> str:
         return self.message
