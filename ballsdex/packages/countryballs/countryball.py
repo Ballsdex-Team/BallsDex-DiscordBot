@@ -4,7 +4,6 @@ import logging
 import math
 import random
 import string
-from collections import defaultdict
 from datetime import datetime
 from typing import TYPE_CHECKING
 
@@ -254,14 +253,8 @@ class BallSpawnView(LayoutView):
         countryballs = [x for x in population if x.enabled]
         if not countryballs:
             raise RuntimeError("No ball to spawn")
-        boosts: defaultdict[int, float] = defaultdict(lambda: 1.0)
-        for cached_group in groups.values():
-            boost = cached_group.active_spawn_boost
-            if boost != 1:
-                for ball_id in cached_group._ball_ids:
-                    boosts[ball_id] *= boost
-        rarities = [x.rarity * boosts[x.pk] for x in countryballs]
-        cb = random.choices(population=countryballs, weights=rarities, k=1)[0]
+        weights = [x.spawn_weight for x in countryballs]
+        cb = random.choices(population=countryballs, weights=weights, k=1)[0]
         return cls(bot, cb)
 
     @property

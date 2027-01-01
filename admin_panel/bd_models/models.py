@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
@@ -328,6 +329,10 @@ class Ball(models.Model):
     enabled_objects: EnabledManager[Self] = EnabledManager()
     tradeable_objects: TradeableManager[Self] = TradeableManager()
 
+    # groups with a spawn boost, filled when loading the cache. The boosts themselves can't be cached, as they depend
+    # on the current time
+    _boosted_groups: tuple[BallGroup, ...] = ()
+
     class Meta:
         managed = True
         db_table = "ball"
@@ -353,6 +358,13 @@ class Ball(models.Model):
             key=lambda group: group.priority,
             reverse=True,
         )
+
+    @property
+    def spawn_weight(self) -> float:
+        """
+        The weight of this ball when spawning, which is its rarity multiplied by the active boosts of its groups.
+        """
+        return self.rarity * math.prod(group.active_spawn_boost for group in self._boosted_groups)
 
     def __str__(self) -> str:
         return self.country
