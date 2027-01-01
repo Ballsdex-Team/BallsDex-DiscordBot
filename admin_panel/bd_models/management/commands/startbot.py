@@ -290,7 +290,7 @@ class Command(BaseCommand):
             token = settings.bot_token
             if not token:
                 log.error("Token not found!")
-                raise CommandError("You must provide a token inside the config.yml file.")
+                raise CommandError("You must provide a token in the settings of the admin panel.")
 
             db_url = os.environ.get("BALLSDEXBOT_DB_URL", None)
             if not db_url:

@@ -84,7 +84,7 @@ Click the "Add" button next to "Balls", or click the "Add ball" button on the to
 #### Base fields
 
 - `Country`: The name of your collectible
-- `Health` and `Attack`: Base stats, they will be applied a +/-20% bonus when caught (customizable in `config.yml`)
+- `Health` and `Attack`: Base stats, they will be applied a +/-20% bonus when caught (customizable in the bot settings, under "Advanced personalization")
 - `Rarity`: Defines how rare the ball will be when spawning. Setting a rarity of 0 will make the ball unspawnable (but it will still appear in completion and user commands!). Check [this page](../misc/rarity-mechanism.md) to understand how rarity works.
 - `Emoji ID`: The ID of your ball's emoji. You can upload application emojis from the [Discord developer portal](https://discord.com/developers/applications), click your bot and go to the "Emojis" tab. Emojis from servers shared by the bot are also supported.
 - `Economy`: The icon at the top right of your card. You can leave this blank.

@@ -110,6 +110,13 @@ From this point, every time you need to type commands for Ballsdex, **you must a
 
 ## 4. Installing the bot
 
+??? tip "Changing the database password (optional)"
+    The database is only reachable by the bot and the admin panel, so the default password is fine
+    unless you plan on exposing it.
+
+    To use a different one, run `cp .env.example .env` and edit the `.env` file **before** starting
+    the bot for the first time. Changing this file later does not change the password of an existing database.
+
 1. Run `docker compose build`. This will also take some time, wait for the build to complete.
 2. Run `docker compose run --rm admin-panel python3 -m django createsuperuser` to create an admin user
    for the admin panel. The email does not actually matter.
@@ -158,7 +165,27 @@ In this mode, you can use `docker compose logs -f` to view the live logs (Ctrl+C
 
 To shut down the bot in this mode, run `docker compose down`.
 
+### Log files
+
+Logs are also saved in the `logs` folder, with one file for each program:
+
+- `ballsdex.log` for the bot
+- `admin-panel.log` for the admin panel
+
 ## 7. Updating the bot
+
+!!! warning "If you changed the database password in `.env`"
+    The `.env` file used to be included with the bot's files, and it no longer is. The first update after this
+    change needs to put your own file aside, otherwise you would lose your password:
+
+    ```bash
+    cp .env .env.backup
+    git checkout .env
+    git pull
+    mv .env.backup .env
+    ```
+
+    Then continue from step 2. If you never edited this file, you have nothing to do.
 
 1. Run `git pull` and wait for the changes to be pulled.
    - If you encounter an error, which may happen when you're editing the source files, run `git reset --hard HEAD` to reset all changes done, then run `git pull` again. Note that it will reset any changes you may have.

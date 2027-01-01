@@ -3,8 +3,11 @@ x-common-env-vars:
     POSTGRES_DB=ballsdex
   - &postgres-user
     POSTGRES_USER=ballsdex
+  # to change the password, copy ".env.example" as ".env" and edit it there
+  - &postgres-password
+    "POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-defaultballsdexpassword}"
   - &postgres-url
-    "BALLSDEXBOT_DB_URL=postgres://ballsdex:${POSTGRES_PASSWORD}@postgres:5432/ballsdex"
+    "BALLSDEXBOT_DB_URL=postgres://ballsdex:${POSTGRES_PASSWORD:-defaultballsdexpassword}@postgres:5432/ballsdex"
   # if serving the admin panel online, copy the file "production.example.py" and set
   # DJANGO_SETTINGS_MODULE=config.production via docker-compose.override.yml, see
   # docs/selfhosting/admin-panel/exposing-to-internet.md
@@ -35,7 +38,7 @@ services:
       - "./extra:/code/extra:ro"
       - "./admin_panel/media:/code/admin_panel/media:rw"
     tty: true
-    command: python3 -m ballsdex --dev
+    command: python3 -m ballsdex
 
     develop:
       watch:
@@ -143,7 +146,7 @@ services:
     environment:
       - *postgres-db
       - *postgres-user
-      - POSTGRES_PASSWORD
+      - *postgres-password
     # WARNING: before exposing ports, change the default db password in the .env file!
     # ports:
     #   - "127.0.0.1:5432:5432"
@@ -172,7 +175,7 @@ services:
     environment:
       - *postgres-db
       - *postgres-user
-      - POSTGRES_PASSWORD
+      - *postgres-password
       - POSTGRES_HOST=postgres
       - SCHEDULE=@daily
       - BACKUP_KEEP_DAYS=7
