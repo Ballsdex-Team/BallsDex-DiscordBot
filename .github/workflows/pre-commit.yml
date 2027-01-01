@@ -33,3 +33,6 @@ jobs:
         uses: jakebailey/pyright-action@v2
         with:
           version: PATH
+      - name: Check migrations
+        if: '!cancelled()'
+        run: python admin_panel/manage.py makemigrations --check --dry-run
