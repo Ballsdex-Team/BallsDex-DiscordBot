@@ -337,6 +337,10 @@ class BallsDexBot(commands.AutoShardedBot):
         async for group in BallGroup.objects.all():
             group._ball_ids = frozenset(group_ball_ids[group.pk])
             groups[group.pk] = group
+        for group in groups.values():
+            if group.spawn_boost != 1:
+                for ball in group.balls:
+                    ball._boosted_groups += (group,)
         table.add_row("Groups", str(len(groups)))
 
         variants.clear()

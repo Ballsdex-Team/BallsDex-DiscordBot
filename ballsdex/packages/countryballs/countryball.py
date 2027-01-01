@@ -221,7 +221,8 @@ class BallSpawnView(LayoutView):
     @classmethod
     async def get_random(cls, bot: "BallsDexBot", group: BallGroup | None = None):
         """
-        Get a new instance with a random countryball. Rarity values are taken into account.
+        Get a new instance with a random countryball. Rarity values and group spawn boosts are
+        taken into account.
 
         Parameters
         ----------
@@ -243,8 +244,8 @@ class BallSpawnView(LayoutView):
         countryballs = [x for x in population if x.enabled]
         if not countryballs:
             raise RuntimeError("No ball to spawn")
-        rarities = [x.rarity for x in countryballs]
-        cb = random.choices(population=countryballs, weights=rarities, k=1)[0]
+        weights = [x.spawn_weight for x in countryballs]
+        cb = random.choices(population=countryballs, weights=weights, k=1)[0]
         return cls(bot, cb)
 
     @property
