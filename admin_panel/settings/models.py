@@ -3,9 +3,11 @@ from __future__ import annotations
 import random
 import re
 import warnings
+from string import Formatter
 from typing import TYPE_CHECKING, cast
 
 import regex
+from discord.utils import escape_markdown, escape_mentions
 from django.conf import settings as django_settings
 from django.core.validators import MaxValueValidator, RegexValidator
 from django.db import models
@@ -17,8 +19,10 @@ from django.utils import timezone
 from django.utils.functional import cached_property
 
 if TYPE_CHECKING:
+    import discord
+
     from ballsdex.core.bot import BallsDexBot
-    from bd_models.models import Ball
+    from bd_models.models import Ball, BallInstance
 
 COLON_IDS_RE = re.compile(r"^(\d{17,21}(;\d{17,21})*)?$")
 SLASH_COMMAND_RE = regex.compile(
@@ -31,6 +35,40 @@ def validate_slash_command(value: str):
         raise ValidationError("Invalid slash command name", code="invalid")
     if not value.lower() == value:
         raise ValidationError("Slash command must be lowercase", code="invalid")
+
+
+def validate_placeholders(text: str, allowed: set[str]):
+    """
+    Ensure a text only contains known `{placeholders}`, and can be safely formatted.
+
+    Parameters
+    ----------
+    text: str
+        The text to validate.
+    allowed: set[str]
+        The names of the placeholders that can be used.
+
+    Raises
+    ------
+    ValidationError
+        A placeholder is unknown or malformed.
+    """
+    available = ", ".join(f"{{{x}}}" for x in sorted(allowed))
+    try:
+        fields = list(Formatter().parse(text))
+    except ValueError:
+        raise ValidationError(
+            f"Malformed braces. Available placeholders: {available}. Use {{{{ and }}}} to display braces.",
+            code="invalid",
+        )
+    for _, name, spec, conversion in fields:
+        if name is None:
+            continue
+        if name not in allowed or spec or conversion:
+            field = name + (f"!{conversion}" if conversion else "") + (f":{spec}" if spec else "")
+            raise ValidationError(
+                f"Unknown placeholder {{{field}}}. Available placeholders: {available}.", code="invalid"
+            )
 
 
 DISCORD_INVITE_RE = re.compile(r"^https?://(discord.gg|discord(app)?.com/invite)/[a-zA-Z0-9]+$")
@@ -244,7 +282,26 @@ class Settings(models.Model):
     prompts: models.QuerySet[PromptMessage]
     tips: models.QuerySet[Tip]
 
-    def get_random_message(self, category: PromptMessage.PromptType, model: Ball | None = None) -> str:
+    def _pick_prompt(
+        self, category: PromptMessage.PromptType, model: Ball | None, instance: BallInstance | None
+    ) -> PromptMessage | None:
+        group_ids = {group.pk for group in model.cached_groups} if model else set()
+        special_id = instance.special_id if instance else None
+        prompts = [
+            x
+            for x in self.prompts.all()
+            if x.category == category
+            and x.is_active
+            and (x.group_id is None or x.group_id in group_ids)
+            and (x.special_id is None or x.special_id == special_id)
+        ]
+        if not prompts:
+            return None
+        return random.choices(population=prompts, weights=[x.rarity for x in prompts], k=1)[0]
+
+    def get_random_message(
+        self, category: PromptMessage.PromptType, model: Ball | None = None, instance: BallInstance | None = None
+    ) -> str:
         """
         Pick a random message of the given category, weighted by rarity.
 
@@ -255,24 +312,66 @@ class Settings(models.Model):
         model: Ball | None
             The collectible the message is about. Messages restricted to a group are only picked if
             the collectible belongs to that group. If omitted, these messages are never picked.
+        instance: BallInstance | None
+            The caught collectible, if any. Messages restricted to a special event are only picked if
+            the instance has it. If omitted, these messages are never picked.
 
         Returns
         -------
         str
             The raw message. If there is no message available, a default one is returned.
         """
-        group_ids = {group.pk for group in model.cached_groups} if model else set()
-        prompts = [
-            x for x in self.prompts.all() if x.category == category and (x.group_id is None or x.group_id in group_ids)
-        ]
-        if not prompts:
-            return DEFAULT_MESSAGES[category]
-        return random.choices(population=prompts, weights=[x.rarity for x in prompts], k=1)[0].message
+        prompt = self._pick_prompt(category, model, instance)
+        return prompt.message if prompt else DEFAULT_MESSAGES[category]
 
     def get_formatted_message(
-        self, category: PromptMessage.PromptType, model: Ball, mention: str, bot: BallsDexBot, **kwargs: str
-    ):
-        message = self.get_random_message(category, model)
+        self,
+        category: PromptMessage.PromptType,
+        model: Ball,
+        mention: str,
+        bot: BallsDexBot,
+        *,
+        instance: BallInstance | None = None,
+        guild: discord.Guild | None = None,
+        **kwargs: str,
+    ) -> str:
+        """
+        Pick a random message and substitute its placeholders.
+
+        Parameters
+        ----------
+        category: PromptMessage.PromptType
+            The category of the message to pick.
+        model: Ball
+            The collectible the message is about.
+        mention: str
+            The mention of the user, replacing `{user}`.
+        bot: BallsDexBot
+            The bot, used to resolve emojis.
+        instance: BallInstance | None
+            The caught collectible, if any.
+        guild: discord.Guild | None
+            The server where the message is sent, replacing `{server}`.
+        **kwargs: str
+            Additional placeholders.
+
+        Returns
+        -------
+        str
+            The formatted message, or the raw message if its placeholders are invalid.
+        """
+        from bd_models.models import groups
+
+        prompt = self._pick_prompt(category, model, instance)
+        message = prompt.message if prompt else DEFAULT_MESSAGES[category]
+        if "{group}" in message:
+            if prompt and prompt.group_id:
+                # a restricted message must display its own group, not the one with the highest priority
+                kwargs["group"] = groups[prompt.group_id].name
+            else:
+                kwargs["group"] = next((x.name for x in model.cached_groups), "")
+        if "{regime}" in message:
+            kwargs["regime"] = model.cached_regime.name
         try:
             return message.format(
                 user=mention,
@@ -280,9 +379,11 @@ class Settings(models.Model):
                 emoji=str(bot.get_emoji(model.emoji_id)),
                 collectible=self.collectible_name,
                 collectibles=self.plural_collectible_name,
+                # server names are chosen by users, and not all prompts are sent with restricted mentions
+                server=escape_markdown(escape_mentions(guild.name)) if guild else "this server",
                 **{k: str(v) for k, v in kwargs.items()},
             )
-        except ValueError, IndexError, KeyError:
+        except ValueError, IndexError, KeyError, AttributeError:
             return message
 
     # not cached, as the active tips change over time with their date ranges
@@ -313,7 +414,7 @@ class Settings(models.Model):
             return tip.format(
                 collectible=self.collectible_name, collectibles=self.plural_collectible_name, bot=self.bot_name
             )
-        except ValueError, IndexError, KeyError:
+        except ValueError, IndexError, KeyError, AttributeError:
             return tip
 
     @property
@@ -368,15 +469,67 @@ class PromptMessage(models.Model):
         "Deleting the group also deletes the message.",
     )
     group_id: int | None
+    special = models.ForeignKey(
+        "bd_models.Special",
+        # same as above
+        on_delete=models.CASCADE,
+        related_name="prompts",
+        blank=True,
+        null=True,
+        help_text="If set, this message is only picked when the caught collectible has this special event. "
+        "Only available for catch messages. Deleting the special event also deletes the message.",
+    )
+    special_id: int | None
+    start_date = models.DateTimeField(
+        blank=True, null=True, help_text="When the message starts being used. If blank, starts immediately"
+    )
+    end_date = models.DateTimeField(
+        blank=True, null=True, help_text="When the message stops being used. If blank, the message never expires"
+    )
 
     class Meta:
         constraints = (
             models.UniqueConstraint(
-                fields=("message", "category", "group"),
-                name="message_category_group_unique_together",
+                fields=("message", "category", "group", "special"),
+                name="message_category_group_special_unique_together",
                 nulls_distinct=False,
             ),
+            models.CheckConstraint(
+                # 1 is PromptType.CATCH, the special event is only known once caught
+                condition=Q(special__isnull=True) | Q(category=1),
+                name="prompt_special_only_catch",
+                violation_error_message="Only catch messages can be restricted to a special event.",
+            ),
+            models.CheckConstraint(
+                condition=Q(start_date__isnull=True) | Q(end_date__isnull=True) | Q(start_date__lte=F("end_date")),
+                name="prompt_start_date_lte_end_date",
+                violation_error_message="The start date must be before the end date.",
+            ),
         )
+
+    @property
+    def is_active(self) -> bool:
+        """
+        Whether the current time is within the date range of this message.
+        """
+        now = timezone.now()
+        return (self.start_date is None or self.start_date <= now) and (self.end_date is None or now <= self.end_date)
+
+    def clean(self) -> None:
+        allowed = {"ball", "emoji", "collectible", "collectibles", "group", "regime", "server"}
+        # nobody is involved yet when spawning
+        if self.category != self.PromptType.SPAWN:
+            allowed.add("user")
+        if self.category == self.PromptType.WRONG:
+            allowed.add("wrong")
+        try:
+            validate_placeholders(self.message, allowed)
+        except ValidationError as e:
+            raise ValidationError({"message": e})
+
+    def validate_constraints(self, exclude: set[str] | None = None) -> None:
+        # these fields aren't editable from the admin list, but constraints using them must still be checked there
+        super().validate_constraints(exclude=set(exclude or ()) - {"group", "special"})
 
     def __str__(self) -> str:
         return self.message
@@ -424,6 +577,12 @@ class Tip(models.Model):
             and (self.start_date is None or self.start_date <= now)
             and (self.end_date is None or now <= self.end_date)
         )
+
+    def clean(self) -> None:
+        try:
+            validate_placeholders(self.message, {"collectible", "collectibles", "bot"})
+        except ValidationError as e:
+            raise ValidationError({"message": e})
 
     def __str__(self) -> str:
         return self.message
