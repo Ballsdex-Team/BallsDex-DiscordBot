@@ -1,9 +1,9 @@
 admin_panel/media
 admin_panel/static
 pgbackups
+logs
 config.yml
 .env
-ballsdex.log*
 venv
 .venv
 .python-version
